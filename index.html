@@ -1,0 +1,1273 @@
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CareerOS — A tua carreira, com direção</title>
+
+    <style>
+        /* =========================================
+           1. VARIÁVEIS E IDENTIDADE VISUAL
+        ========================================= */
+
+        :root {
+            --dark: #20242B;
+            --lime: #A8E66B;
+            --purple: #7865E8;
+            --orange: #FFB66E;
+            --background: #F5F4F0;
+            --white: #FFFFFF;
+            --text: #20242B;
+            --muted: #777D86;
+            --border: #E8E7E2;
+        }
+
+        /* Remove margens e ajusta o modelo de caixa */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+        }
+
+        /* =========================================
+           2. ESTRUTURA PRINCIPAL
+        ========================================= */
+
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* =========================================
+           3. MENU LATERAL
+        ========================================= */
+
+        .sidebar {
+            width: 250px;
+            background: var(--dark);
+            color: white;
+            padding: 30px 18px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 45px;
+            padding-left: 10px;
+        }
+
+        .logo span {
+            color: var(--lime);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 12px;
+            color: #D5D7DC;
+            background: transparent;
+            border: none;
+            text-align: left;
+            transition: 0.2s;
+        }
+
+        .nav-item:hover {
+            background: #343941;
+            color: white;
+        }
+
+        .nav-item.active {
+            background: var(--lime);
+            color: var(--dark);
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            font-size: 19px;
+        }
+
+        .sidebar-message {
+            margin-top: auto;
+            padding: 20px;
+            background: #30363F;
+            border-radius: 16px;
+        }
+
+        .sidebar-message p {
+            color: #C9CDD3;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-top: 8px;
+        }
+
+        .sidebar-message strong {
+            color: var(--lime);
+        }
+
+        /* =========================================
+           4. ÁREA PRINCIPAL
+        ========================================= */
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .welcome h1 {
+            font-size: 30px;
+            margin-bottom: 7px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            background: var(--purple);
+            color: white;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+        }
+
+        /* =========================================
+           5. HERO / OBJETIVO PROFISSIONAL
+        ========================================= */
+
+        .hero {
+            position: relative;
+            min-height: 260px;
+            padding: 35px;
+            border-radius: 22px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(32, 36, 43, 0.95),
+                    rgba(32, 36, 43, 0.35)
+                ),
+                linear-gradient(135deg, #455B70, #9B8A73);
+            color: white;
+            margin-bottom: 25px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 550px;
+        }
+
+        .hero-label {
+            color: var(--lime);
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .hero h2 {
+            font-size: clamp(28px, 4vw, 40px);
+            margin: 15px 0;
+        }
+
+        .hero p {
+            color: #E2E4E7;
+            margin-bottom: 24px;
+        }
+
+        .primary-button {
+            background: var(--lime);
+            color: var(--dark);
+            border: none;
+            padding: 13px 22px;
+            border-radius: 30px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .primary-button:hover {
+            transform: translateY(-2px);
+            background: #B9F58B;
+        }
+
+        /* =========================================
+           6. INDICADORES DE PROGRESSO
+        ========================================= */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 23px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-card .number {
+            font-size: 30px;
+            font-weight: bold;
+            margin: 12px 0 5px;
+        }
+
+        .stat-card p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .stat-icon {
+            font-size: 23px;
+        }
+
+        .green {
+            color: #68B73D;
+        }
+
+        .purple {
+            color: var(--purple);
+        }
+
+        .orange {
+            color: #E99B48;
+        }
+
+        /* =========================================
+           7. GRID DE CONTEÚDOS
+        ========================================= */
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 0.9fr;
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .card h3 {
+            font-size: 19px;
+            margin-bottom: 22px;
+        }
+
+        /* =========================================
+           8. PERCURSO PROFISSIONAL
+        ========================================= */
+
+        .timeline {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .timeline::before {
+            content: "";
+            position: absolute;
+            top: 18px;
+            bottom: 20px;
+            left: 15px;
+            width: 2px;
+            background: #E1E5DB;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .timeline-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--lime);
+            color: var(--dark);
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .timeline-dot.current {
+            background: var(--purple);
+            color: white;
+        }
+
+        .timeline-dot.pending {
+            background: #E9E9E9;
+        }
+
+        .timeline-info strong {
+            display: block;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .timeline-info p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        /* =========================================
+           9. PRÓXIMAS AÇÕES
+        ========================================= */
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .section-header h3 {
+            margin: 0;
+        }
+
+        .text-button {
+            background: none;
+            border: none;
+            color: var(--purple);
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid #EEEEEE;
+            border-radius: 13px;
+            transition: 0.2s;
+        }
+
+        .action-item:hover {
+            background: #FAFAFA;
+        }
+
+        .action-item.done {
+            opacity: 0.55;
+        }
+
+        .action-item.done .action-title {
+            text-decoration: line-through;
+        }
+
+        .action-check {
+            width: 20px;
+            height: 20px;
+            accent-color: #68B73D;
+            flex-shrink: 0;
+        }
+
+        .action-info {
+            flex: 1;
+        }
+
+        .action-info strong {
+            font-size: 13px;
+            display: block;
+        }
+
+        .action-info p {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        .action-icon {
+            color: var(--purple);
+            font-size: 18px;
+        }
+
+        /* =========================================
+           10. PROGRESSO DO PLANO
+        ========================================= */
+
+        .progress-circle {
+            width: 125px;
+            height: 125px;
+            border-radius: 50%;
+            margin: 10px auto 20px;
+            display: grid;
+            place-items: center;
+            background: conic-gradient(
+                var(--lime) 0% 72%,
+                #EAECE7 72% 100%
+            );
+            position: relative;
+        }
+
+        .progress-circle::before {
+            content: "";
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: white;
+        }
+
+        .progress-circle strong {
+            position: relative;
+            font-size: 27px;
+        }
+
+        .progress-details {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .progress-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--lime);
+        }
+
+        .status-dot.pending {
+            background: #E1E1E1;
+        }
+
+        /* =========================================
+           11. PÁGINAS SIMPLES DE NAVEGAÇÃO
+        ========================================= */
+
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+        }
+
+        .simple-page {
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            margin-top: 20px;
+        }
+
+        .simple-page p {
+            color: var(--muted);
+            margin-top: 12px;
+            line-height: 1.6;
+        }
+
+
+        /* =========================================
+           11. GESTÃO DE COMPETÊNCIAS E OBJETIVOS
+        ========================================= */
+
+        .management-page { display: grid; gap: 20px; }
+        .management-intro { margin-bottom: 4px; }
+        .management-intro h2 { font-size: 25px; margin-bottom: 8px; }
+        .management-intro p { color: var(--muted); line-height: 1.6; }
+        .management-card { background: white; padding: 25px; border: 1px solid var(--border); border-radius: 18px; }
+        .management-card h3 { font-size: 18px; margin-bottom: 18px; }
+        .entry-form { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; }
+        .entry-form.objective-form { grid-template-columns: 1.2fr 1.5fr auto; }
+        .form-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+        .form-field label { font-size: 13px; font-weight: bold; }
+        .form-field input, .form-field select, .form-field textarea { width: 100%; min-width: 0; padding: 12px 13px; border: 1px solid var(--border); border-radius: 10px; background: white; color: var(--text); font: inherit; font-size: 14px; }
+        .form-field textarea { resize: vertical; min-height: 44px; }
+        .entry-button { border: 0; border-radius: 10px; padding: 13px 18px; background: var(--lime); color: var(--dark); font-weight: bold; white-space: nowrap; }
+        .entry-button:hover { background: #B9F58B; }
+        .entry-list { display: grid; gap: 10px; }
+        .entry-item { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px; border: 1px solid var(--border); border-radius: 12px; }
+        .entry-main { min-width: 0; }
+        .entry-main strong { display: block; font-size: 14px; margin-bottom: 5px; overflow-wrap: anywhere; }
+        .entry-main p { color: var(--muted); font-size: 13px; }
+        .entry-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .status-pill { display: inline-block; padding: 6px 10px; border-radius: 20px; background: #EDF7E5; color: #477A2A; font-size: 11px; font-weight: bold; }
+        .status-pill.progress { background: #F0EDFF; color: var(--purple); }
+        .status-pill.completed { background: #EDF7E5; color: #477A2A; }
+        .small-action { border: 1px solid var(--border); background: white; border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 12px; }
+        .small-action:hover { background: var(--background); }
+        .small-action.delete { color: #B34B4B; }
+        .empty-state { padding: 22px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); text-align: center; font-size: 14px; }
+        .list-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .list-heading h3 { margin: 0; }
+        .list-count { color: var(--muted); font-size: 12px; }
+
+        /* =========================================
+           12. RESPONSIVIDADE
+        ========================================= */
+
+        @media (max-width: 1100px) {
+
+            .content-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .progress-card {
+                grid-column: span 2;
+            }
+        }
+
+        @media (max-width: 750px) {
+
+            .app {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 15px;
+            }
+
+            .logo {
+                margin-bottom: 15px;
+            }
+
+            .nav-menu {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 5px;
+            }
+
+            .nav-item {
+                white-space: nowrap;
+                padding: 11px;
+                font-size: 13px;
+            }
+
+            .sidebar-message {
+                display: none;
+            }
+
+            .main {
+                padding: 20px 15px;
+            }
+
+            .welcome h1 {
+                font-size: 24px;
+            }
+
+            .hero {
+                min-height: 230px;
+                padding: 25px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .progress-card {
+                grid-column: auto;
+            }
+
+            .profile {
+                gap: 5px;
+            }
+
+            .entry-form, .entry-form.objective-form { grid-template-columns: 1fr; }
+            .entry-button { width: 100%; }
+            .management-card { padding: 18px; }
+            .entry-item { align-items: flex-start; flex-direction: column; }
+            .entry-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+
+        <!-- =====================================
+             MENU LATERAL
+        ====================================== -->
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <span>↗</span> CareerOS
+            </div>
+
+            <nav class="nav-menu">
+
+                <button class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">⌂</span>
+                    Dashboard
+                </button>
+
+                <button class="nav-item" data-page="perfil">
+                    <span class="nav-icon">♙</span>
+                    Perfil
+                </button>
+
+                <button class="nav-item" data-page="objetivos">
+                    <span class="nav-icon">◎</span>
+                    Objetivos
+                </button>
+
+                <button class="nav-item" data-page="competencias">
+                    <span class="nav-icon">◇</span>
+                    Competências
+                </button>
+
+                <button class="nav-item" data-page="plano">
+                    <span class="nav-icon">▤</span>
+                    Plano
+                </button>
+
+                <button class="nav-item" data-page="formacao">
+                    <span class="nav-icon">♧</span>
+                    Formação
+                </button>
+
+                <button class="nav-item" data-page="oportunidades">
+                    <span class="nav-icon">▣</span>
+                    Oportunidades
+                </button>
+
+            </nav>
+
+            <div class="sidebar-message">
+                <strong>A tua carreira, com direção.</strong>
+                <p>Pequenos passos podem criar grandes mudanças.</p>
+            </div>
+
+        </aside>
+
+
+        <!-- =====================================
+             CONTEÚDO PRINCIPAL
+        ====================================== -->
+
+        <main class="main">
+
+            <!-- Cabeçalho -->
+
+            <header class="topbar">
+
+                <div class="welcome">
+                    <h1>Olá, Joana! 👋</h1>
+                    <p>O teu percurso está a evoluir. Continua assim!</p>
+                </div>
+
+                <div class="profile">
+                    <span>🔔</span>
+                    <div class="avatar">JS</div>
+                </div>
+
+            </header>
+
+
+            <!-- =================================
+                 DASHBOARD
+            ================================== -->
+
+            <section id="dashboard" class="page-content active">
+
+                <!-- Objetivo profissional -->
+
+                <section class="hero">
+
+                    <div class="hero-content">
+
+                        <span class="hero-label">
+                            O teu objetivo profissional
+                        </span>
+
+                        <h2>Senior Product Designer</h2>
+
+                        <p>O próximo passo da tua carreira começa aqui.</p>
+
+                        <button class="primary-button" onclick="showPage('plano')">
+                            Ver o meu plano →
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- Indicadores -->
+
+                <section class="stats">
+
+                    <article class="stat-card">
+                        <span class="stat-icon green">◉</span>
+                        <div class="number">72%</div>
+                        <p>Correspondência com o objetivo</p>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-icon purple">↗</span>
+                        <div class="number">+8%</div>
+                        <p>Progresso desde o último mês</p>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-icon orange">★</span>
+                        <div class="number">8</div>
+                        <p>Competências dominadas</p>
+                    </article>
+
+                </section>
+
+
+                <!-- Conteúdos do dashboard -->
+
+                <section class="content-grid">
+
+
+                    <!-- Percurso -->
+
+                    <article class="card">
+
+                        <h3>O teu percurso</h3>
+
+                        <div class="timeline">
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot">✓</div>
+                                <div class="timeline-info">
+                                    <strong>Perfil profissional</strong>
+                                    <p>Concluído</p>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot">✓</div>
+                                <div class="timeline-info">
+                                    <strong>Objetivo definido</strong>
+                                    <p>Senior Product Designer</p>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot current">3</div>
+                                <div class="timeline-info">
+                                    <strong>Desenvolver competências</strong>
+                                    <p>4 competências prioritárias</p>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot pending">4</div>
+                                <div class="timeline-info">
+                                    <strong>Atingir o objetivo</strong>
+                                    <p>Evoluir na tua carreira</p>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- Próximas ações -->
+
+                    <article class="card">
+
+                        <div class="section-header">
+                            <h3>Próximas ações</h3>
+                            <button class="text-button" onclick="showPage('plano')">
+                                Ver todas →
+                            </button>
+                        </div>
+
+                        <div class="action-list" id="actionList">
+
+                            <label class="action-item">
+
+                                <input type="checkbox" class="action-check">
+
+                                <div class="action-info">
+                                    <strong class="action-title">
+                                        Fazer o curso de UX Strategy
+                                    </strong>
+                                    <p>2h · Online</p>
+                                </div>
+
+                                <span class="action-icon">▶</span>
+
+                            </label>
+
+                            <label class="action-item">
+
+                                <input type="checkbox" class="action-check">
+
+                                <div class="action-info">
+                                    <strong class="action-title">
+                                        Praticar Design Systems
+                                    </strong>
+                                    <p>Projeto prático · 3h</p>
+                                </div>
+
+                                <span class="action-icon">◇</span>
+
+                            </label>
+
+                            <label class="action-item">
+
+                                <input type="checkbox" class="action-check">
+
+                                <div class="action-info">
+                                    <strong class="action-title">
+                                        Atualizar o teu portefólio
+                                    </strong>
+                                    <p>Ação sugerida · 1h</p>
+                                </div>
+
+                                <span class="action-icon">▣</span>
+
+                            </label>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- Progresso -->
+
+                    <article class="card progress-card">
+
+                        <h3>Progresso do plano</h3>
+
+                        <div class="progress-circle" id="progressCircle">
+                            <strong id="progressValue">72%</strong>
+                        </div>
+
+                        <div class="progress-details">
+
+                            <div class="progress-row">
+                                <span class="status-dot"></span>
+                                <span id="completedCount">0 ações concluídas</span>
+                            </div>
+
+                            <div class="progress-row">
+                                <span class="status-dot pending"></span>
+                                <span id="pendingCount">3 ações por concluir</span>
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+            </section>
+
+
+            <!-- =================================
+                 OUTRAS PÁGINAS
+            ================================== -->
+
+            <section id="perfil" class="page-content">
+                <div class="simple-page">
+                    <h2>O meu perfil</h2>
+                    <p>Área para consultar e editar a tua informação profissional.</p>
+                </div>
+            </section>
+
+            <section id="objetivos" class="page-content">
+                <div class="management-page">
+                    <div class="management-intro">
+                        <h2>Objetivos de carreira</h2>
+                        <p>Define o que queres alcançar e acompanha cada conquista ao longo do teu percurso.</p>
+                    </div>
+                    <article class="management-card">
+                        <h3>Adicionar novo objetivo</h3>
+                        <form id="objectiveForm" class="entry-form objective-form">
+                            <div class="form-field">
+                                <label for="objectiveName">Objetivo</label>
+                                <input id="objectiveName" type="text" placeholder="Ex.: Tornar-me Product Designer" required maxlength="100">
+                            </div>
+                            <div class="form-field">
+                                <label for="objectiveDescription">Descrição (opcional)</label>
+                                <input id="objectiveDescription" type="text" placeholder="O que pretendes alcançar?" maxlength="180">
+                            </div>
+                            <button class="entry-button" type="submit">+ Adicionar objetivo</button>
+                        </form>
+                    </article>
+                    <article class="management-card">
+                        <div class="list-heading"><h3>Os meus objetivos</h3><span class="list-count" id="objectiveCount">0 objetivos</span></div>
+                        <div class="entry-list" id="objectiveList" aria-live="polite"></div>
+                    </article>
+                </div>
+            </section>
+
+            <section id="competencias" class="page-content">
+                <div class="management-page">
+                    <div class="management-intro">
+                        <h2>As minhas competências</h2>
+                        <p>Regista aquilo que já sabes fazer e as competências que estás a desenvolver.</p>
+                    </div>
+                    <article class="management-card">
+                        <h3>Adicionar competência</h3>
+                        <form id="skillForm" class="entry-form">
+                            <div class="form-field">
+                                <label for="skillName">Competência</label>
+                                <input id="skillName" type="text" placeholder="Ex.: UX Research" required maxlength="80">
+                            </div>
+                            <div class="form-field">
+                                <label for="skillArea">Área</label>
+                                <input id="skillArea" type="text" placeholder="Ex.: UX/UI Design" maxlength="60">
+                            </div>
+                            <div class="form-field">
+                                <label for="skillStatus">Estado</label>
+                                <select id="skillStatus"><option value="acquired">Adquirida</option><option value="developing">Em desenvolvimento</option></select>
+                            </div>
+                            <button class="entry-button" type="submit">+ Adicionar</button>
+                        </form>
+                    </article>
+                    <article class="management-card">
+                        <div class="list-heading"><h3>Competências registadas</h3><span class="list-count" id="skillCount">0 competências</span></div>
+                        <div class="entry-list" id="skillList" aria-live="polite"></div>
+                    </article>
+                </div>
+            </section>
+
+            <section id="plano" class="page-content">
+                <div class="simple-page">
+                    <h2>Plano de desenvolvimento</h2>
+                    <p>Acompanha as ações que te aproximam do teu objetivo.</p>
+                </div>
+            </section>
+
+            <section id="formacao" class="page-content">
+                <div class="simple-page">
+                    <h2>Formação</h2>
+                    <p>Descobre recursos de aprendizagem recomendados.</p>
+                </div>
+            </section>
+
+            <section id="oportunidades" class="page-content">
+                <div class="simple-page">
+                    <h2>Oportunidades</h2>
+                    <p>Consulta oportunidades profissionais compatíveis com o teu perfil.</p>
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- =========================================
+         13. JAVASCRIPT
+         Controla a navegação e as interações
+    ========================================== -->
+
+    <script>
+
+        // Navegação entre páginas
+
+        function showPage(pageId) {
+
+            // Esconde todas as páginas
+            document.querySelectorAll(".page-content").forEach(page => {
+                page.classList.remove("active");
+            });
+
+            // Mostra a página selecionada
+            const selectedPage = document.getElementById(pageId);
+
+            if (selectedPage) {
+                selectedPage.classList.add("active");
+            }
+
+            // Atualiza o botão ativo do menu
+            document.querySelectorAll(".nav-item").forEach(button => {
+                button.classList.remove("active");
+
+                if (button.dataset.page === pageId) {
+                    button.classList.add("active");
+                }
+            });
+
+        }
+
+
+        // Ativar navegação do menu lateral
+
+        document.querySelectorAll(".nav-item").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const pageId = button.dataset.page;
+
+                showPage(pageId);
+
+            });
+
+        });
+
+
+        // Atualizar o progresso quando uma ação é concluída
+
+        const checkboxes = document.querySelectorAll(".action-check");
+
+        function updateProgress() {
+
+            // Conta o total de ações
+            const totalActions = checkboxes.length;
+
+            // Conta as ações selecionadas
+            const completedActions = document.querySelectorAll(
+                ".action-check:checked"
+            ).length;
+
+            // Calcula a percentagem de conclusão
+            const percentage = Math.round(
+                (completedActions / totalActions) * 100
+            );
+
+            // Atualiza o círculo de progresso
+            document.getElementById("progressValue").textContent =
+                percentage + "%";
+
+            document.getElementById("progressCircle").style.background =
+                `conic-gradient(
+                    var(--lime) 0% ${percentage}%,
+                    #EAECE7 ${percentage}% 100%
+                )`;
+
+            // Atualiza os textos
+            document.getElementById("completedCount").textContent =
+                completedActions + " ações concluídas";
+
+            document.getElementById("pendingCount").textContent =
+                (totalActions - completedActions) + " ações por concluir";
+
+            // Atualiza o aspeto visual de cada ação
+            checkboxes.forEach(checkbox => {
+
+                const actionItem = checkbox.closest(".action-item");
+
+                actionItem.classList.toggle(
+                    "done",
+                    checkbox.checked
+                );
+
+            });
+
+        }
+
+
+        // Ouvir alterações nas caixas de seleção
+
+        checkboxes.forEach(checkbox => {
+
+            checkbox.addEventListener("change", updateProgress);
+
+        });
+
+
+        // =========================================
+        // COMPETÊNCIAS E OBJETIVOS
+        // Os dados ficam guardados neste navegador.
+        // =========================================
+
+        const STORAGE_KEYS = {
+            skills: "careeros_skills",
+            objectives: "careeros_objectives"
+        };
+
+        function loadEntries(key) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(key) || "[]");
+                return Array.isArray(saved) ? saved : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        let skills = loadEntries(STORAGE_KEYS.skills);
+        let objectives = loadEntries(STORAGE_KEYS.objectives);
+
+        function saveEntries(key, entries) {
+            localStorage.setItem(key, JSON.stringify(entries));
+        }
+
+        function createEntryText(tag, className, value) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            element.textContent = value;
+            return element;
+        }
+
+        function createActionButton(label, className, callback) {
+            const button = createEntryText("button", className, label);
+            button.type = "button";
+            button.addEventListener("click", callback);
+            return button;
+        }
+
+        function renderSkills() {
+            const list = document.getElementById("skillList");
+            const count = document.getElementById("skillCount");
+            list.replaceChildren();
+            count.textContent = `${skills.length} ${skills.length === 1 ? "competência" : "competências"}`;
+
+            if (!skills.length) {
+                list.append(createEntryText("p", "empty-state", "Ainda não adicionaste competências. Usa o formulário acima para começares."));
+                return;
+            }
+
+            skills.forEach(skill => {
+                const item = createEntryText("div", "entry-item");
+                const main = createEntryText("div", "entry-main");
+                main.append(createEntryText("strong", "", skill.name));
+                main.append(createEntryText("p", "", skill.area || "Área não especificada"));
+                const actions = createEntryText("div", "entry-actions");
+                actions.append(createEntryText("span", `status-pill ${skill.status === "developing" ? "progress" : ""}`, skill.status === "developing" ? "Em desenvolvimento" : "Adquirida"));
+                actions.append(createActionButton(skill.status === "developing" ? "Marcar adquirida" : "Em desenvolvimento", "small-action", () => {
+                    skill.status = skill.status === "developing" ? "acquired" : "developing";
+                    saveEntries(STORAGE_KEYS.skills, skills);
+                    renderSkills();
+                }));
+                actions.append(createActionButton("Remover", "small-action delete", () => {
+                    skills = skills.filter(entry => entry.id !== skill.id);
+                    saveEntries(STORAGE_KEYS.skills, skills);
+                    renderSkills();
+                }));
+                item.append(main, actions);
+                list.append(item);
+            });
+        }
+
+        function renderObjectives() {
+            const list = document.getElementById("objectiveList");
+            const count = document.getElementById("objectiveCount");
+            list.replaceChildren();
+            const completed = objectives.filter(objective => objective.completed).length;
+            count.textContent = `${completed} de ${objectives.length} concluídos`;
+
+            if (!objectives.length) {
+                list.append(createEntryText("p", "empty-state", "Ainda não adicionaste objetivos. Regista acima aquilo que queres alcançar."));
+                return;
+            }
+
+            objectives.forEach(objective => {
+                const item = createEntryText("div", "entry-item");
+                const main = createEntryText("div", "entry-main");
+                main.append(createEntryText("strong", "", objective.name));
+                if (objective.description) main.append(createEntryText("p", "", objective.description));
+                const actions = createEntryText("div", "entry-actions");
+                actions.append(createEntryText("span", `status-pill ${objective.completed ? "completed" : "progress"}`, objective.completed ? "Concluído" : "Em curso"));
+                actions.append(createActionButton(objective.completed ? "Reabrir" : "Marcar concluído", "small-action", () => {
+                    objective.completed = !objective.completed;
+                    saveEntries(STORAGE_KEYS.objectives, objectives);
+                    renderObjectives();
+                }));
+                actions.append(createActionButton("Remover", "small-action delete", () => {
+                    objectives = objectives.filter(entry => entry.id !== objective.id);
+                    saveEntries(STORAGE_KEYS.objectives, objectives);
+                    renderObjectives();
+                }));
+                item.append(main, actions);
+                list.append(item);
+            });
+        }
+
+        document.getElementById("skillForm").addEventListener("submit", event => {
+            event.preventDefault();
+            const name = document.getElementById("skillName").value.trim();
+            const area = document.getElementById("skillArea").value.trim();
+            const status = document.getElementById("skillStatus").value;
+            if (!name) return;
+            skills.push({ id: Date.now().toString(), name, area, status });
+            saveEntries(STORAGE_KEYS.skills, skills);
+            event.target.reset();
+            renderSkills();
+        });
+
+        document.getElementById("objectiveForm").addEventListener("submit", event => {
+            event.preventDefault();
+            const name = document.getElementById("objectiveName").value.trim();
+            const description = document.getElementById("objectiveDescription").value.trim();
+            if (!name) return;
+            objectives.push({ id: Date.now().toString(), name, description, completed: false });
+            saveEntries(STORAGE_KEYS.objectives, objectives);
+            event.target.reset();
+            renderObjectives();
+        });
+
+        renderSkills();
+        renderObjectives();
+
+
+    </script>
+
+</body>
+</html>
