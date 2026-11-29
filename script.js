@@ -143,6 +143,7 @@ function loadEntries(key) {
 
 let skills = loadEntries(STORAGE_KEYS.skills);
 let objectives = loadEntries(STORAGE_KEYS.objectives);
+let activeAssessment = null;
 
 function saveEntries(key, entries) {
     localStorage.setItem(key, JSON.stringify(entries));
@@ -178,13 +179,23 @@ function renderSkills() {
         const main = createEntryText("div", "entry-main");
         main.append(createEntryText("strong", "", skill.name));
         main.append(createEntryText("p", "", skill.area || "Área não especificada"));
+        const level = skill.level || "Por avaliar";
+        const levelClass = level === "Avançado" ? "completed" : "progress";
         const actions = createEntryText("div", "entry-actions");
-        actions.append(createEntryText("span", `status-pill ${skill.status === "developing" ? "progress" : ""}`, skill.status === "developing" ? "Em desenvolvimento" : "Adquirida"));
-        actions.append(createActionButton(skill.status === "developing" ? "Marcar adquirida" : "Em desenvolvimento", "small-action", () => {
-            skill.status = skill.status === "developing" ? "acquired" : "developing";
-            saveEntries(STORAGE_KEYS.skills, skills);
-            renderSkills();
-        }));
+        actions.append(createEntryText("span", `status-pill ${levelClass}`, `Nível: ${level}`));
+        if (Number.isFinite(skill.score) && Number.isFinite(skill.total)) {
+            main.append(createEntryText("p", "skill-feedback", `Resultado: ${skill.score}/${skill.total} respostas certas`));
+        }
+        if (skill.feedback) {
+            main.append(createEntryText("p", "skill-feedback", skill.feedback));
+        }
+        if (skill.nextStep) {
+            main.append(createEntryText("p", "skill-feedback", `Próximo passo: ${skill.nextStep}`));
+        }
+        const reassessButton = createActionButton("Avaliar nível", "small-action", () => {
+            startSkillAssessment(skill, reassessButton);
+        });
+        actions.append(reassessButton);
         actions.append(createActionButton("Remover", "small-action delete", () => {
             skills = skills.filter(entry => entry.id !== skill.id);
             saveEntries(STORAGE_KEYS.skills, skills);
@@ -229,16 +240,209 @@ function renderObjectives() {
     });
 }
 
-document.getElementById("skillForm").addEventListener("submit", event => {
-    event.preventDefault();
-    const name = document.getElementById("skillName").value.trim();
-    const area = document.getElementById("skillArea").value.trim();
-    const status = document.getElementById("skillStatus").value;
-    if (!name) return;
-    skills.push({ id: Date.now().toString(), name, area, status });
+const skillForm = document.getElementById("skillForm");
+const skillNameInput = document.getElementById("skillName");
+const skillAreaInput = document.getElementById("skillArea");
+const startSkillAssessmentButton = document.getElementById("startSkillAssessmentButton");
+const skillAssessment = document.getElementById("skillAssessment");
+const assessmentTitle = document.getElementById("assessmentTitle");
+const assessmentStatus = document.getElementById("assessmentStatus");
+const assessmentForm = document.getElementById("assessmentForm");
+const assessmentQuestions = document.getElementById("assessmentQuestions");
+const cancelAssessmentButton = document.getElementById("cancelAssessmentButton");
+const assessmentResult = document.getElementById("assessmentResult");
+
+function normalizeQuizQuestions(value) {
+    if (!Array.isArray(value) || value.length !== 4) {
+        throw new Error("Não foi possível criar o teste. Tenta novamente.");
+    }
+
+    const questions = value.map(question => ({
+        question: question && question.question ? String(question.question).trim() : "",
+        options: Array.isArray(question && question.options)
+            ? question.options.map(option => String(option).trim())
+            : [],
+        correctIndex: Number(question && question.correctIndex),
+        explanation: question && question.explanation
+            ? String(question.explanation).trim()
+            : ""
+    }));
+
+    if (questions.some(question =>
+        !question.question ||
+        question.options.length !== 4 ||
+        question.options.some(option => !option) ||
+        !Number.isInteger(question.correctIndex) ||
+        question.correctIndex < 0 ||
+        question.correctIndex > 3
+    )) {
+        throw new Error("A IA devolveu perguntas incompletas. Tenta gerar o teste novamente.");
+    }
+
+    return questions;
+}
+
+function renderQuizQuestions(questions) {
+    assessmentQuestions.replaceChildren();
+
+    questions.forEach((question, questionIndex) => {
+        const fieldset = createEntryText("fieldset", "quiz-question");
+        const legend = createEntryText("legend", "", `${questionIndex + 1}. ${question.question}`);
+        const options = createEntryText("div", "quiz-options");
+
+        question.options.forEach((option, optionIndex) => {
+            const label = createEntryText("label", "quiz-option");
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = `answer-${questionIndex}`;
+            input.value = String(optionIndex);
+            input.required = true;
+            label.append(input, document.createTextNode(option));
+            options.append(label);
+        });
+
+        fieldset.append(legend, options);
+        assessmentQuestions.append(fieldset);
+    });
+}
+
+function startSkillAssessment(skill, triggerButton = startSkillAssessmentButton) {
+    const skillName = String(skill.name || "").trim();
+    const skillArea = String(skill.area || "").trim();
+
+    if (!skillName) return;
+
+    activeAssessment = {
+        id: skill.id || null,
+        name: skillName,
+        area: skillArea,
+        questions: []
+    };
+
+    skillAssessment.hidden = false;
+    assessmentForm.hidden = true;
+    assessmentResult.hidden = true;
+    assessmentResult.replaceChildren();
+    assessmentQuestions.replaceChildren();
+    assessmentTitle.textContent = `Teste de nível: ${skillName}`;
+
+    runAiTask({
+        button: triggerButton,
+        statusElement: assessmentStatus,
+        loadingMessage: "A preparar quatro perguntas sobre esta competência…",
+        messages: [
+            { role: "system", content: AI_SYSTEM_PROMPT },
+            {
+                role: "user",
+                content: `Cria um teste curto, em português de Portugal, para avaliar o nível de uma pessoa na competência "${skillName}"${skillArea ? `, na área "${skillArea}"` : ""}.
+
+Gera exatamente 4 perguntas de escolha múltipla, com 4 opções cada e apenas uma resposta correta. A dificuldade deve progredir: fundamentos, compreensão, aplicação prática e um cenário avançado. Evita perguntas ambíguas.
+
+Responde apenas com JSON neste formato:
+{"questions":[{"question":"pergunta","options":["opção A","opção B","opção C","opção D"],"correctIndex":0,"explanation":"explicação curta da resposta correta"}]}`
+            }
+        ],
+        onSuccess: data => {
+            activeAssessment.questions = normalizeQuizQuestions(data.questions);
+            renderQuizQuestions(activeAssessment.questions);
+            assessmentForm.hidden = false;
+        }
+    });
+}
+
+function saveAssessmentResult(score) {
+    const total = activeAssessment.questions.length;
+    const level = score <= 1 ? "Iniciante" : score <= 3 ? "Intermédio" : "Avançado";
+    const missedQuestions = activeAssessment.questions
+        .filter((question, index) => {
+            const selected = Number(new FormData(assessmentForm).get(`answer-${index}`));
+            return selected !== question.correctIndex;
+        })
+        .map(question => question.explanation)
+        .filter(Boolean);
+
+    const levelGuidance = {
+        Iniciante: "Consolida os fundamentos desta competência e volta a avaliar o teu nível depois de praticares.",
+        Intermédio: "Aplica esta competência em projetos reais e aprofunda os temas que ainda geram dúvidas.",
+        Avançado: "Procura desafios mais complexos e partilha o teu conhecimento através de mentoria ou liderança."
+    };
+
+    const result = {
+        id: activeAssessment.id || Date.now().toString(),
+        name: activeAssessment.name,
+        area: activeAssessment.area,
+        level,
+        score,
+        total,
+        feedback: missedQuestions.length
+            ? `Pontos a rever: ${missedQuestions.join(" ")}`
+            : "Respondeste corretamente a todas as perguntas.",
+        nextStep: levelGuidance[level],
+        assessedAt: new Date().toISOString()
+    };
+
+    const existingIndex = skills.findIndex(skill => skill.id === result.id);
+    if (existingIndex >= 0) {
+        skills[existingIndex] = { ...skills[existingIndex], ...result };
+    } else {
+        skills.push(result);
+    }
+
     saveEntries(STORAGE_KEYS.skills, skills);
-    event.target.reset();
     renderSkills();
+
+    assessmentForm.hidden = true;
+    assessmentResult.replaceChildren(
+        createEntryText("h4", "", `Nível identificado: ${level}`),
+        createEntryText("p", "skill-feedback", `Acertaste ${score} de ${total} perguntas.`),
+        createEntryText("p", "skill-feedback", levelGuidance[level]),
+        createActionButton("Fechar resultado", "small-action", () => {
+            skillAssessment.hidden = true;
+            assessmentStatus.textContent = "";
+            activeAssessment = null;
+        })
+    );
+    assessmentResult.hidden = false;
+
+    if (!result.id || existingIndex < 0) {
+        skillForm.reset();
+    }
+}
+
+skillForm.addEventListener("submit", event => {
+    event.preventDefault();
+    startSkillAssessment({
+        name: skillNameInput.value.trim(),
+        area: skillAreaInput.value.trim()
+    });
+});
+
+assessmentForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (!activeAssessment || activeAssessment.questions.length !== 4) {
+        setAiStatus(assessmentStatus, "error", "O teste expirou. Gera um novo teste para continuar.");
+        return;
+    }
+
+    const answers = new FormData(assessmentForm);
+    let score = 0;
+
+    activeAssessment.questions.forEach((question, index) => {
+        if (Number(answers.get(`answer-${index}`)) === question.correctIndex) {
+            score += 1;
+        }
+    });
+
+    saveAssessmentResult(score);
+});
+
+cancelAssessmentButton.addEventListener("click", () => {
+    activeAssessment = null;
+    skillAssessment.hidden = true;
+    assessmentForm.reset();
+    assessmentQuestions.replaceChildren();
+    assessmentStatus.textContent = "";
 });
 
 document.getElementById("objectiveForm").addEventListener("submit", event => {
@@ -356,7 +560,7 @@ function getMainGoal() {
 
 function buildProfileContext() {
     const skillsText = skills.length
-        ? skills.map(skill => `- ${skill.name}${skill.area ? ` (${skill.area})` : ""} — ${skill.status === "developing" ? "em desenvolvimento" : "adquirida"}`).join("\n")
+        ? skills.map(skill => `- ${skill.name}${skill.area ? ` (${skill.area})` : ""} — nível ${skill.level || "por avaliar"}`).join("\n")
         : "- (nenhuma competência registada)";
 
     const objectivesText = objectives.length

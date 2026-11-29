@@ -561,6 +561,71 @@
         .list-heading h3 { margin: 0; }
         .list-count { color: var(--muted); font-size: 12px; }
 
+        .skill-assessment {
+            margin-top: 22px;
+            padding-top: 22px;
+            border-top: 1px solid var(--border);
+        }
+
+        .skill-assessment h4 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .quiz-questions {
+            display: grid;
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .quiz-question {
+            min-width: 0;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .quiz-question legend {
+            padding: 0 4px;
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        .quiz-options {
+            display: grid;
+            gap: 9px;
+            padding-top: 8px;
+        }
+
+        .quiz-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            font-size: 14px;
+            line-height: 1.5;
+            cursor: pointer;
+        }
+
+        .quiz-option input {
+            margin-top: 3px;
+            accent-color: var(--purple);
+            flex-shrink: 0;
+        }
+
+        .skill-feedback {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .assessment-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
         /* =========================================
            12. ESTADOS DE IA
         ========================================= */
@@ -1062,11 +1127,11 @@
                 <div class="management-page">
                     <div class="management-intro">
                         <h2>As minhas competências</h2>
-                        <p>Regista aquilo que já sabes fazer e as competências que estás a desenvolver.</p>
+                        <p>Adiciona competências e avalia o teu nível com um pequeno teste adaptado a cada tema.</p>
                     </div>
                     <article class="management-card">
-                        <h3>Adicionar competência</h3>
-                        <form id="skillForm" class="entry-form">
+                        <h3>Adicionar e avaliar competência</h3>
+                        <form id="skillForm" class="entry-form objective-form">
                             <div class="form-field">
                                 <label for="skillName">Competência</label>
                                 <input id="skillName" type="text" placeholder="Ex.: UX Research" required maxlength="80">
@@ -1075,12 +1140,20 @@
                                 <label for="skillArea">Área</label>
                                 <input id="skillArea" type="text" placeholder="Ex.: UX/UI Design" maxlength="60">
                             </div>
-                            <div class="form-field">
-                                <label for="skillStatus">Estado</label>
-                                <select id="skillStatus"><option value="acquired">Adquirida</option><option value="developing">Em desenvolvimento</option></select>
-                            </div>
-                            <button class="entry-button" type="submit">+ Adicionar</button>
+                            <button class="entry-button" type="submit" id="startSkillAssessmentButton">+ Fazer teste</button>
                         </form>
+                        <div class="skill-assessment" id="skillAssessment" hidden>
+                            <h4 id="assessmentTitle">Teste de competências</h4>
+                            <p class="ai-status" id="assessmentStatus" aria-live="polite" hidden></p>
+                            <form id="assessmentForm" hidden>
+                                <div class="quiz-questions" id="assessmentQuestions"></div>
+                                <div class="assessment-actions">
+                                    <button class="entry-button" type="submit" id="submitAssessmentButton">Ver resultado</button>
+                                    <button class="small-action" type="button" id="cancelAssessmentButton">Cancelar</button>
+                                </div>
+                            </form>
+                            <div id="assessmentResult" hidden></div>
+                        </div>
                     </article>
                     <article class="management-card">
                         <div class="list-heading"><h3>Competências registadas</h3><span class="list-count" id="skillCount">0 competências</span></div>
