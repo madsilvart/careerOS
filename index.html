@@ -562,7 +562,92 @@
         .list-count { color: var(--muted); font-size: 12px; }
 
         /* =========================================
-           12. RESPONSIVIDADE
+           12. ESTADOS DE IA
+        ========================================= */
+
+        .section-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+
+        .ai-status {
+            margin-top: 14px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .ai-status.loading {
+            color: var(--purple);
+        }
+
+        .ai-status.error {
+            color: #B34B4B;
+        }
+
+        .entry-button[disabled] {
+            opacity: 0.6;
+            cursor: progress;
+        }
+
+        .job-form {
+            display: grid;
+            gap: 14px;
+        }
+
+        .job-form .entry-button {
+            justify-self: start;
+        }
+
+        .match-result p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .match-score {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .match-score strong {
+            font-size: 32px;
+            color: var(--purple);
+        }
+
+        .match-block {
+            margin-top: 20px;
+        }
+
+        .match-block h4 {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .match-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .match-list li {
+            list-style: none;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .match-list li.gap {
+            border-color: #F0DADA;
+            background: #FDF7F7;
+        }
+
+        /* =========================================
+           13. RESPONSIVIDADE
         ========================================= */
 
         @media (max-width: 1100px) {
@@ -840,10 +925,17 @@
 
                         <div class="section-header">
                             <h3>Próximas ações</h3>
-                            <button class="text-button" onclick="showPage('plano')">
-                                Ver todas →
-                            </button>
+                            <div class="section-actions">
+                                <button class="text-button" type="button" id="suggestActionsButton">
+                                    ✦ Sugerir com IA
+                                </button>
+                                <button class="text-button" onclick="showPage('plano')">
+                                    Ver todas →
+                                </button>
+                            </div>
                         </div>
+
+                        <p class="ai-status" id="actionsStatus" hidden></p>
 
                         <div class="action-list" id="actionList">
 
@@ -998,9 +1090,23 @@
             </section>
 
             <section id="plano" class="page-content">
-                <div class="simple-page">
-                    <h2>Plano de desenvolvimento</h2>
-                    <p>Acompanha as ações que te aproximam do teu objetivo.</p>
+                <div class="management-page">
+                    <div class="management-intro">
+                        <h2>Plano de desenvolvimento</h2>
+                        <p>Acompanha as ações que te aproximam do teu objetivo.</p>
+                    </div>
+                    <article class="management-card">
+                        <div class="list-heading">
+                            <h3>O teu plano</h3>
+                            <button class="entry-button" type="button" id="generatePlanButton">
+                                ✦ Gerar plano com IA
+                            </button>
+                        </div>
+                        <p class="ai-status" id="planStatus" hidden></p>
+                        <div class="entry-list" id="planList">
+                            <p class="empty-state">Ainda não há um plano. Gera um plano a partir do teu objetivo e das competências que registaste.</p>
+                        </div>
+                    </article>
                 </div>
             </section>
 
@@ -1012,9 +1118,30 @@
             </section>
 
             <section id="oportunidades" class="page-content">
-                <div class="simple-page">
-                    <h2>Oportunidades</h2>
-                    <p>Consulta oportunidades profissionais compatíveis com o teu perfil.</p>
+                <div class="management-page">
+                    <div class="management-intro">
+                        <h2>Oportunidades</h2>
+                        <p>Cola a descrição de uma vaga e vê a correspondência face ao teu perfil.</p>
+                    </div>
+                    <article class="management-card">
+                        <h3>Descrição da vaga</h3>
+                        <form id="jobForm" class="job-form">
+                            <div class="form-field">
+                                <label for="jobDescription">Anúncio da vaga</label>
+                                <textarea id="jobDescription" rows="6" placeholder="Cola aqui a descrição da vaga..." required></textarea>
+                            </div>
+                            <button class="entry-button" type="submit" id="matchButton">
+                                ✦ Analisar correspondência
+                            </button>
+                        </form>
+                        <p class="ai-status" id="matchStatus" hidden></p>
+                    </article>
+                    <article class="management-card">
+                        <h3>Análise</h3>
+                        <div id="matchResult" class="match-result">
+                            <p>Ainda não há análise. Cola a descrição de uma vaga e clica em analisar.</p>
+                        </div>
+                    </article>
                 </div>
             </section>
 
@@ -1024,250 +1151,11 @@
 
 
     <!-- =========================================
-         13. JAVASCRIPT
-         Controla a navegação e as interações
+         14. JAVASCRIPT
+         Navegação, interações e funcionalidades de IA (script.js)
     ========================================== -->
 
-    <script>
-
-        // Navegação entre páginas
-
-        function showPage(pageId) {
-
-            // Esconde todas as páginas
-            document.querySelectorAll(".page-content").forEach(page => {
-                page.classList.remove("active");
-            });
-
-            // Mostra a página selecionada
-            const selectedPage = document.getElementById(pageId);
-
-            if (selectedPage) {
-                selectedPage.classList.add("active");
-            }
-
-            // Atualiza o botão ativo do menu
-            document.querySelectorAll(".nav-item").forEach(button => {
-                button.classList.remove("active");
-
-                if (button.dataset.page === pageId) {
-                    button.classList.add("active");
-                }
-            });
-
-        }
-
-
-        // Ativar navegação do menu lateral
-
-        document.querySelectorAll(".nav-item").forEach(button => {
-
-            button.addEventListener("click", () => {
-
-                const pageId = button.dataset.page;
-
-                showPage(pageId);
-
-            });
-
-        });
-
-
-        // Atualizar o progresso quando uma ação é concluída
-
-        const checkboxes = document.querySelectorAll(".action-check");
-
-        function updateProgress() {
-
-            // Conta o total de ações
-            const totalActions = checkboxes.length;
-
-            // Conta as ações selecionadas
-            const completedActions = document.querySelectorAll(
-                ".action-check:checked"
-            ).length;
-
-            // Calcula a percentagem de conclusão
-            const percentage = Math.round(
-                (completedActions / totalActions) * 100
-            );
-
-            // Atualiza o círculo de progresso
-            document.getElementById("progressValue").textContent =
-                percentage + "%";
-
-            document.getElementById("progressCircle").style.background =
-                `conic-gradient(
-                    var(--lime) 0% ${percentage}%,
-                    #EAECE7 ${percentage}% 100%
-                )`;
-
-            // Atualiza os textos
-            document.getElementById("completedCount").textContent =
-                completedActions + " ações concluídas";
-
-            document.getElementById("pendingCount").textContent =
-                (totalActions - completedActions) + " ações por concluir";
-
-            // Atualiza o aspeto visual de cada ação
-            checkboxes.forEach(checkbox => {
-
-                const actionItem = checkbox.closest(".action-item");
-
-                actionItem.classList.toggle(
-                    "done",
-                    checkbox.checked
-                );
-
-            });
-
-        }
-
-
-        // Ouvir alterações nas caixas de seleção
-
-        checkboxes.forEach(checkbox => {
-
-            checkbox.addEventListener("change", updateProgress);
-
-        });
-
-
-        // =========================================
-        // COMPETÊNCIAS E OBJETIVOS
-        // Os dados ficam guardados neste navegador.
-        // =========================================
-
-        const STORAGE_KEYS = {
-            skills: "careeros_skills",
-            objectives: "careeros_objectives"
-        };
-
-        function loadEntries(key) {
-            try {
-                const saved = JSON.parse(localStorage.getItem(key) || "[]");
-                return Array.isArray(saved) ? saved : [];
-            } catch (error) {
-                return [];
-            }
-        }
-
-        let skills = loadEntries(STORAGE_KEYS.skills);
-        let objectives = loadEntries(STORAGE_KEYS.objectives);
-
-        function saveEntries(key, entries) {
-            localStorage.setItem(key, JSON.stringify(entries));
-        }
-
-        function createEntryText(tag, className, value) {
-            const element = document.createElement(tag);
-            if (className) element.className = className;
-            element.textContent = value;
-            return element;
-        }
-
-        function createActionButton(label, className, callback) {
-            const button = createEntryText("button", className, label);
-            button.type = "button";
-            button.addEventListener("click", callback);
-            return button;
-        }
-
-        function renderSkills() {
-            const list = document.getElementById("skillList");
-            const count = document.getElementById("skillCount");
-            list.replaceChildren();
-            count.textContent = `${skills.length} ${skills.length === 1 ? "competência" : "competências"}`;
-
-            if (!skills.length) {
-                list.append(createEntryText("p", "empty-state", "Ainda não adicionaste competências. Usa o formulário acima para começares."));
-                return;
-            }
-
-            skills.forEach(skill => {
-                const item = createEntryText("div", "entry-item");
-                const main = createEntryText("div", "entry-main");
-                main.append(createEntryText("strong", "", skill.name));
-                main.append(createEntryText("p", "", skill.area || "Área não especificada"));
-                const actions = createEntryText("div", "entry-actions");
-                actions.append(createEntryText("span", `status-pill ${skill.status === "developing" ? "progress" : ""}`, skill.status === "developing" ? "Em desenvolvimento" : "Adquirida"));
-                actions.append(createActionButton(skill.status === "developing" ? "Marcar adquirida" : "Em desenvolvimento", "small-action", () => {
-                    skill.status = skill.status === "developing" ? "acquired" : "developing";
-                    saveEntries(STORAGE_KEYS.skills, skills);
-                    renderSkills();
-                }));
-                actions.append(createActionButton("Remover", "small-action delete", () => {
-                    skills = skills.filter(entry => entry.id !== skill.id);
-                    saveEntries(STORAGE_KEYS.skills, skills);
-                    renderSkills();
-                }));
-                item.append(main, actions);
-                list.append(item);
-            });
-        }
-
-        function renderObjectives() {
-            const list = document.getElementById("objectiveList");
-            const count = document.getElementById("objectiveCount");
-            list.replaceChildren();
-            const completed = objectives.filter(objective => objective.completed).length;
-            count.textContent = `${completed} de ${objectives.length} concluídos`;
-
-            if (!objectives.length) {
-                list.append(createEntryText("p", "empty-state", "Ainda não adicionaste objetivos. Regista acima aquilo que queres alcançar."));
-                return;
-            }
-
-            objectives.forEach(objective => {
-                const item = createEntryText("div", "entry-item");
-                const main = createEntryText("div", "entry-main");
-                main.append(createEntryText("strong", "", objective.name));
-                if (objective.description) main.append(createEntryText("p", "", objective.description));
-                const actions = createEntryText("div", "entry-actions");
-                actions.append(createEntryText("span", `status-pill ${objective.completed ? "completed" : "progress"}`, objective.completed ? "Concluído" : "Em curso"));
-                actions.append(createActionButton(objective.completed ? "Reabrir" : "Marcar concluído", "small-action", () => {
-                    objective.completed = !objective.completed;
-                    saveEntries(STORAGE_KEYS.objectives, objectives);
-                    renderObjectives();
-                }));
-                actions.append(createActionButton("Remover", "small-action delete", () => {
-                    objectives = objectives.filter(entry => entry.id !== objective.id);
-                    saveEntries(STORAGE_KEYS.objectives, objectives);
-                    renderObjectives();
-                }));
-                item.append(main, actions);
-                list.append(item);
-            });
-        }
-
-        document.getElementById("skillForm").addEventListener("submit", event => {
-            event.preventDefault();
-            const name = document.getElementById("skillName").value.trim();
-            const area = document.getElementById("skillArea").value.trim();
-            const status = document.getElementById("skillStatus").value;
-            if (!name) return;
-            skills.push({ id: Date.now().toString(), name, area, status });
-            saveEntries(STORAGE_KEYS.skills, skills);
-            event.target.reset();
-            renderSkills();
-        });
-
-        document.getElementById("objectiveForm").addEventListener("submit", event => {
-            event.preventDefault();
-            const name = document.getElementById("objectiveName").value.trim();
-            const description = document.getElementById("objectiveDescription").value.trim();
-            if (!name) return;
-            objectives.push({ id: Date.now().toString(), name, description, completed: false });
-            saveEntries(STORAGE_KEYS.objectives, objectives);
-            event.target.reset();
-            renderObjectives();
-        });
-
-        renderSkills();
-        renderObjectives();
-
-
-    </script>
+    <script src="script.js"></script>
 
 </body>
 </html>
