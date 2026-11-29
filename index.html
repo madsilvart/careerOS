@@ -672,6 +672,148 @@
             line-height: 1.6;
         }
 
+        .training-objectives {
+            display: grid;
+            gap: 8px;
+            margin: 12px 0 18px;
+            padding-left: 20px;
+        }
+
+        .training-objectives li {
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .training-results {
+            display: grid;
+            gap: 14px;
+        }
+
+        .training-card {
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        .training-card h4 {
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+
+        .training-provider,
+        .training-detail {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .training-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .training-tag {
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: #F3F0EB;
+            color: var(--text);
+            font-size: 12px;
+        }
+
+        .training-match {
+            margin-top: 10px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .training-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: var(--purple);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .training-source-list {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        .training-source-list h4 {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .training-source-list ul {
+            display: grid;
+            gap: 7px;
+            padding-left: 18px;
+        }
+
+        .training-source-list li,
+        .training-source-list a {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .opportunity-card {
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        .opportunity-card h4 {
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+
+        .opportunity-skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin: 10px 0;
+        }
+
+        .opportunity-skill {
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: #EAF3E6;
+            color: var(--text);
+            font-size: 12px;
+        }
+
+        .opportunity-source-list {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        .opportunity-source-list h4 {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .opportunity-source-list ul {
+            display: grid;
+            gap: 7px;
+            padding-left: 18px;
+        }
+
+        .opportunity-source-list li,
+        .opportunity-source-list a {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
         .match-score {
             display: flex;
             align-items: baseline;
@@ -1184,9 +1326,34 @@
             </section>
 
             <section id="formacao" class="page-content">
-                <div class="simple-page">
-                    <h2>Formação</h2>
-                    <p>Descobre recursos de aprendizagem recomendados.</p>
+                <div class="management-page">
+                    <div class="management-intro">
+                        <h2>Formações para os teus objetivos</h2>
+                        <p>A IA pesquisa na web opções atuais e explica como cada formação te pode ajudar.</p>
+                    </div>
+                    <article class="management-card">
+                        <h3>Objetivos em curso</h3>
+                        <ul class="training-objectives" id="trainingObjectiveList"></ul>
+                        <p class="empty-state" id="trainingEmptyState" hidden>
+                            Adiciona ou reabre um objetivo na secção Objetivos para procurar formações relevantes.
+                        </p>
+                        <button class="entry-button" type="button" id="searchTrainingButton" disabled>
+                            ✦ Procurar formações disponíveis
+                        </button>
+                        <p class="ai-status" id="trainingStatus" aria-live="polite" hidden></p>
+                    </article>
+                    <article class="management-card" id="trainingResultsCard" hidden>
+                        <div class="list-heading">
+                            <h3>Formações encontradas</h3>
+                            <span class="list-count" id="trainingCount"></span>
+                        </div>
+                        <p class="skill-feedback" id="trainingUpdatedAt"></p>
+                        <div class="training-results" id="trainingResults"></div>
+                        <div class="training-source-list" id="trainingSourceBlock" hidden>
+                            <h4>Fontes consultadas</h4>
+                            <ul id="trainingSources"></ul>
+                        </div>
+                    </article>
                 </div>
             </section>
 
@@ -1194,8 +1361,32 @@
                 <div class="management-page">
                     <div class="management-intro">
                         <h2>Oportunidades</h2>
-                        <p>Cola a descrição de uma vaga e vê a correspondência face ao teu perfil.</p>
+                        <p>Descobre vagas atuais que procuram as competências que já desenvolveste, ou cola uma vaga para analisar a correspondência.</p>
                     </div>
+                    <article class="management-card">
+                        <h3>Vagas que correspondem às tuas competências</h3>
+                        <p class="training-detail">A pesquisa considera competências avaliadas como Intermédio ou Avançado e procura oportunidades em Portugal ou remotas.</p>
+                        <ul class="training-objectives" id="jobSearchSkillList"></ul>
+                        <p class="empty-state" id="jobSearchEmptyState" hidden>
+                            Adiciona competências e avalia-as como Intermédio ou Avançado para encontrares vagas que correspondam ao teu perfil.
+                        </p>
+                        <button class="entry-button" type="button" id="searchJobsButton" disabled>
+                            ✦ Procurar vagas disponíveis
+                        </button>
+                        <p class="ai-status" id="jobSearchStatus" aria-live="polite" hidden></p>
+                    </article>
+                    <article class="management-card" id="jobSearchResultsCard" hidden>
+                        <div class="list-heading">
+                            <h3>Vagas encontradas</h3>
+                            <span class="list-count" id="jobSearchCount"></span>
+                        </div>
+                        <p class="skill-feedback" id="jobSearchUpdatedAt"></p>
+                        <div class="training-results" id="jobSearchResults"></div>
+                        <div class="opportunity-source-list" id="jobSearchSourceBlock" hidden>
+                            <h4>Fontes consultadas</h4>
+                            <ul id="jobSearchSources"></ul>
+                        </div>
+                    </article>
                     <article class="management-card">
                         <h3>Descrição da vaga</h3>
                         <form id="jobForm" class="job-form">

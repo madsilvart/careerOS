@@ -2,8 +2,8 @@
 // CareerOS — JavaScript da aplicação
 //
 // Navegação, progresso, competências, objetivos e funcionalidades de IA.
-// A chave da OpenAI nunca está aqui: os pedidos vão para a Netlify Function
-// em /.netlify/functions/chat, que guarda a chave no servidor.
+// A chave da OpenAI nunca está aqui: os pedidos vão para Netlify Functions,
+// que guardam a chave no servidor.
 // =========================================
 
 
@@ -144,6 +144,26 @@ function loadEntries(key) {
 let skills = loadEntries(STORAGE_KEYS.skills);
 let objectives = loadEntries(STORAGE_KEYS.objectives);
 let activeAssessment = null;
+const trainingObjectiveList = document.getElementById("trainingObjectiveList");
+const trainingEmptyState = document.getElementById("trainingEmptyState");
+const searchTrainingButton = document.getElementById("searchTrainingButton");
+const trainingStatus = document.getElementById("trainingStatus");
+const trainingResultsCard = document.getElementById("trainingResultsCard");
+const trainingCount = document.getElementById("trainingCount");
+const trainingUpdatedAt = document.getElementById("trainingUpdatedAt");
+const trainingResults = document.getElementById("trainingResults");
+const trainingSourceBlock = document.getElementById("trainingSourceBlock");
+const trainingSources = document.getElementById("trainingSources");
+const jobSearchSkillList = document.getElementById("jobSearchSkillList");
+const jobSearchEmptyState = document.getElementById("jobSearchEmptyState");
+const searchJobsButton = document.getElementById("searchJobsButton");
+const jobSearchStatus = document.getElementById("jobSearchStatus");
+const jobSearchResultsCard = document.getElementById("jobSearchResultsCard");
+const jobSearchCount = document.getElementById("jobSearchCount");
+const jobSearchUpdatedAt = document.getElementById("jobSearchUpdatedAt");
+const jobSearchResults = document.getElementById("jobSearchResults");
+const jobSearchSourceBlock = document.getElementById("jobSearchSourceBlock");
+const jobSearchSources = document.getElementById("jobSearchSources");
 
 function saveEntries(key, entries) {
     localStorage.setItem(key, JSON.stringify(entries));
@@ -171,6 +191,7 @@ function renderSkills() {
 
     if (!skills.length) {
         list.append(createEntryText("p", "empty-state", "Ainda não adicionaste competências. Usa o formulário acima para começares."));
+        renderJobSearchSkills();
         return;
     }
 
@@ -204,6 +225,8 @@ function renderSkills() {
         item.append(main, actions);
         list.append(item);
     });
+
+    renderJobSearchSkills();
 }
 
 function renderObjectives() {
@@ -215,6 +238,7 @@ function renderObjectives() {
 
     if (!objectives.length) {
         list.append(createEntryText("p", "empty-state", "Ainda não adicionaste objetivos. Regista acima aquilo que queres alcançar."));
+        renderTrainingObjectives();
         return;
     }
 
@@ -237,6 +261,50 @@ function renderObjectives() {
         }));
         item.append(main, actions);
         list.append(item);
+    });
+
+    renderTrainingObjectives();
+}
+
+function renderTrainingObjectives() {
+    const activeObjectives = objectives.filter(objective => !objective.completed);
+    trainingObjectiveList.replaceChildren();
+    trainingEmptyState.hidden = activeObjectives.length > 0;
+    searchTrainingButton.disabled = activeObjectives.length === 0;
+
+    activeObjectives.forEach(objective => {
+        const item = document.createElement("li");
+        item.append(createEntryText("strong", "", objective.name));
+        if (objective.description) {
+            item.append(document.createTextNode(` — ${objective.description}`));
+        }
+        trainingObjectiveList.append(item);
+    });
+}
+
+function isAcquiredSkill(skill) {
+    if (skill.level) {
+        return skill.level === "Intermédio" || skill.level === "Avançado";
+    }
+    return skill.status === "acquired";
+}
+
+function getAcquiredSkills() {
+    return skills.filter(isAcquiredSkill);
+}
+
+function renderJobSearchSkills() {
+    const acquiredSkills = getAcquiredSkills();
+    jobSearchSkillList.replaceChildren();
+    jobSearchEmptyState.hidden = acquiredSkills.length > 0;
+    searchJobsButton.disabled = acquiredSkills.length === 0;
+
+    acquiredSkills.forEach(skill => {
+        const item = document.createElement("li");
+        const level = skill.level || "Adquirida";
+        item.append(createEntryText("strong", "", skill.name));
+        item.append(document.createTextNode(` — ${level}`));
+        jobSearchSkillList.append(item);
     });
 }
 
@@ -799,4 +867,276 @@ Responde apenas com JSON neste formato:
         onSuccess: renderMatchResult
     });
 
+});
+
+
+// -----------------------------------------
+// 4.4 Pesquisa web de formações
+// -----------------------------------------
+
+const TRAINING_ENDPOINT = "/.netlify/functions/trainings";
+
+function safeExternalUrl(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" ? url.href : "";
+    } catch (error) {
+        return "";
+    }
+}
+
+function createTrainingCard(training) {
+    const card = createEntryText("article", "training-card");
+    card.append(createEntryText("h4", "", training.title));
+    card.append(createEntryText("p", "training-provider", training.provider));
+    card.append(createEntryText("p", "training-detail", training.description));
+
+    const tags = createEntryText("div", "training-tags");
+    [training.format, training.cost, training.duration, training.availability]
+        .filter(value => value && value !== "Por confirmar")
+        .forEach(value => tags.append(createEntryText("span", "training-tag", value)));
+    if (training.cost === "Por confirmar" || training.availability === "Por confirmar") {
+        tags.append(createEntryText("span", "training-tag", "Confirma condições no site"));
+    }
+    card.append(tags);
+
+    if (training.objectiveMatch) {
+        card.append(createEntryText("p", "training-match", `Ligação ao teu objetivo: ${training.objectiveMatch}`));
+    }
+
+    const url = safeExternalUrl(training.url);
+    if (url) {
+        const link = createEntryText("a", "training-link", "Ver formação e confirmar disponibilidade ↗");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        card.append(link);
+    }
+
+    return card;
+}
+
+function renderSourceLinks(sources, list, block) {
+    list.replaceChildren();
+    const usableSources = Array.isArray(sources)
+        ? sources.filter(source => source && safeExternalUrl(source.url)).slice(0, 12)
+        : [];
+
+    usableSources.forEach(source => {
+        const item = document.createElement("li");
+        const link = createEntryText("a", "", source.title || source.url);
+        link.href = safeExternalUrl(source.url);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        item.append(link);
+        list.append(item);
+    });
+
+    block.hidden = usableSources.length === 0;
+}
+
+searchTrainingButton.addEventListener("click", async () => {
+    const activeObjectives = objectives
+        .filter(objective => !objective.completed)
+        .map(objective => ({
+            name: objective.name,
+            description: objective.description || ""
+        }));
+
+    if (!activeObjectives.length) {
+        setAiStatus(trainingStatus, "error", "Adiciona pelo menos um objetivo em curso antes da pesquisa.");
+        return;
+    }
+
+    searchTrainingButton.disabled = true;
+    setAiStatus(trainingStatus, "loading", "A pesquisar formações disponíveis…");
+
+    try {
+        const response = await fetch(TRAINING_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                careerGoal: getMainGoal(),
+                objectives: activeObjectives,
+                skills: skills.map(skill => ({
+                    name: skill.name,
+                    level: skill.level || "por avaliar"
+                }))
+            })
+        });
+
+        let data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            throw new Error("A pesquisa devolveu uma resposta inválida. Tenta novamente.");
+        }
+
+        if (!response.ok) {
+            throw new Error(data.error || "Não foi possível pesquisar formações agora.");
+        }
+
+        const results = Array.isArray(data.trainings)
+            ? data.trainings.filter(training => training && training.title && safeExternalUrl(training.url))
+            : [];
+
+        trainingResults.replaceChildren();
+        trainingCount.textContent = `${results.length} ${results.length === 1 ? "formação" : "formações"}`;
+
+        if (results.length) {
+            results.forEach(training => trainingResults.append(createTrainingCard(training)));
+            const label = results.length === 1 ? "formação" : "formações";
+            setAiStatus(trainingStatus, "", `Encontrámos ${results.length} ${label}. Confirma datas, preço e inscrições no site do fornecedor.`);
+        } else {
+            trainingResults.append(createEntryText(
+                "p",
+                "empty-state",
+                "Não encontrámos formações com disponibilidade verificável para estes objetivos. Experimenta pesquisar novamente mais tarde."
+            ));
+            setAiStatus(trainingStatus, "", "Pesquisa concluída.");
+        }
+
+        const searchedAt = data.searchedAt ? new Date(data.searchedAt) : new Date();
+        trainingUpdatedAt.textContent = `Pesquisa atualizada em ${searchedAt.toLocaleString("pt-PT")}.`;
+        trainingResultsCard.hidden = false;
+        renderSourceLinks(data.sources, trainingSources, trainingSourceBlock);
+    } catch (error) {
+        setAiStatus(
+            trainingStatus,
+            "error",
+            error.message || "Não foi possível pesquisar formações. Tenta novamente."
+        );
+    } finally {
+        searchTrainingButton.disabled = objectives.every(objective => objective.completed);
+    }
+});
+
+
+// -----------------------------------------
+// 4.5 Pesquisa web de vagas
+// -----------------------------------------
+
+const OPPORTUNITIES_ENDPOINT = "/.netlify/functions/opportunities";
+
+function createOpportunityCard(job) {
+    const card = createEntryText("article", "opportunity-card");
+    card.append(createEntryText("h4", "", job.title));
+    card.append(createEntryText("p", "training-provider", job.company));
+    card.append(createEntryText("p", "training-detail", job.description));
+
+    const tags = createEntryText("div", "training-tags");
+    [job.location, job.workMode, job.salary, job.publishedAt, job.availability]
+        .filter(value => value && value !== "Por confirmar")
+        .forEach(value => tags.append(createEntryText("span", "training-tag", value)));
+    if (job.availability === "Por confirmar" || job.publishedAt === "Por confirmar") {
+        tags.append(createEntryText("span", "training-tag", "Confirma se a vaga continua aberta"));
+    }
+    card.append(tags);
+
+    if (Array.isArray(job.matchedSkills) && job.matchedSkills.length) {
+        card.append(createEntryText("p", "training-match", "Competências tuas pedidas:"));
+        const skillTags = createEntryText("div", "opportunity-skills");
+        job.matchedSkills.forEach(skill => {
+            skillTags.append(createEntryText("span", "opportunity-skill", skill));
+        });
+        card.append(skillTags);
+    }
+
+    if (Array.isArray(job.additionalRequirements) && job.additionalRequirements.length) {
+        card.append(createEntryText(
+            "p",
+            "training-detail",
+            `Outros requisitos: ${job.additionalRequirements.join(", ")}`
+        ));
+    }
+
+    const url = safeExternalUrl(job.url);
+    if (url) {
+        const link = createEntryText("a", "training-link", "Ver anúncio e candidatura ↗");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        card.append(link);
+    }
+
+    return card;
+}
+
+searchJobsButton.addEventListener("click", async () => {
+    const acquiredSkills = getAcquiredSkills().map(skill => ({
+        name: skill.name,
+        level: skill.level || "Adquirida"
+    }));
+
+    if (!acquiredSkills.length) {
+        setAiStatus(jobSearchStatus, "error", "Adiciona competências adquiridas antes de pesquisar vagas.");
+        return;
+    }
+
+    searchJobsButton.disabled = true;
+    setAiStatus(jobSearchStatus, "loading", "A pesquisar vagas atuais em Portugal e remotas…");
+
+    try {
+        const response = await fetch(OPPORTUNITIES_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                careerGoal: getMainGoal(),
+                objectives: objectives
+                    .filter(objective => !objective.completed)
+                    .map(objective => objective.name),
+                skills: acquiredSkills
+            })
+        });
+
+        let data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            throw new Error("A pesquisa devolveu uma resposta inválida. Tenta novamente.");
+        }
+
+        if (!response.ok) {
+            throw new Error(data.error || "Não foi possível pesquisar vagas agora.");
+        }
+
+        const jobs = Array.isArray(data.jobs)
+            ? data.jobs.filter(job =>
+                job &&
+                job.title &&
+                safeExternalUrl(job.url) &&
+                Array.isArray(job.matchedSkills) &&
+                job.matchedSkills.length
+            )
+            : [];
+
+        jobSearchResults.replaceChildren();
+        jobSearchCount.textContent = `${jobs.length} ${jobs.length === 1 ? "vaga" : "vagas"}`;
+
+        if (jobs.length) {
+            jobs.forEach(job => jobSearchResults.append(createOpportunityCard(job)));
+            const label = jobs.length === 1 ? "vaga" : "vagas";
+            setAiStatus(jobSearchStatus, "", `Encontrámos ${jobs.length} ${label}. Confirma que continuam abertas no anúncio antes de te candidatares.`);
+        } else {
+            jobSearchResults.append(createEntryText(
+                "p",
+                "empty-state",
+                "Não encontrámos vagas verificáveis que correspondam às competências adquiridas. Tenta novamente mais tarde."
+            ));
+            setAiStatus(jobSearchStatus, "", "Pesquisa concluída.");
+        }
+
+        const searchedAt = data.searchedAt ? new Date(data.searchedAt) : new Date();
+        jobSearchUpdatedAt.textContent = `Pesquisa atualizada em ${searchedAt.toLocaleString("pt-PT")}.`;
+        jobSearchResultsCard.hidden = false;
+        renderSourceLinks(data.sources, jobSearchSources, jobSearchSourceBlock);
+    } catch (error) {
+        setAiStatus(
+            jobSearchStatus,
+            "error",
+            error.message || "Não foi possível pesquisar vagas. Tenta novamente."
+        );
+    } finally {
+        searchJobsButton.disabled = getAcquiredSkills().length === 0;
+    }
 });
