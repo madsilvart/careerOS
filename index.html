@@ -67,11 +67,33 @@
             flex-shrink: 0;
         }
 
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 45px;
+        }
+
         .logo {
             font-size: 25px;
             font-weight: bold;
-            margin-bottom: 45px;
-            padding-left: 10px;
+            white-space: nowrap;
+        }
+
+        .sidebar-header .profile {
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header .avatar {
+            width: 36px;
+            height: 36px;
+        }
+
+        .notification-icon {
+            font-size: 16px;
+            line-height: 1;
         }
 
         .logo span {
@@ -140,13 +162,6 @@
             padding: 35px;
         }
 
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-        }
-
         .welcome h1 {
             font-size: 30px;
             margin-bottom: 7px;
@@ -154,6 +169,10 @@
 
         .welcome p {
             color: var(--muted);
+        }
+
+        .dashboard-welcome {
+            margin-bottom: 30px;
         }
 
         .profile {
@@ -338,10 +357,14 @@
             border-radius: 50%;
             display: grid;
             place-items: center;
-            background: var(--lime);
+            background: #E9E9E9;
             color: var(--dark);
             font-weight: bold;
             flex-shrink: 0;
+        }
+
+        .timeline-dot.complete {
+            background: var(--lime);
         }
 
         .timeline-dot.current {
@@ -454,10 +477,7 @@
             margin: 10px auto 20px;
             display: grid;
             place-items: center;
-            background: conic-gradient(
-                var(--lime) 0% 72%,
-                #EAECE7 72% 100%
-            );
+            background: #EAECE7;
             position: relative;
         }
 
@@ -524,6 +544,91 @@
             margin-top: 12px;
             line-height: 1.6;
         }
+
+        .profile-page { display: grid; gap: 20px; }
+        .profile-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.8fr); gap: 24px; align-items: center; }
+        .profile-identity { display: flex; align-items: center; gap: 20px; min-width: 0; }
+        .profile-photo, .profile-photo-placeholder { width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+        .profile-photo-placeholder { display: grid; place-items: center; background: #EDEAFF; color: var(--purple); font-size: 30px; font-weight: bold; }
+        .profile-identity h2 { font-size: 25px; overflow-wrap: anywhere; }
+        .profile-title { margin-top: 5px; font-weight: bold; color: var(--purple); }
+        .profile-contact-line { margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+        .profile-overview-actions { display: grid; gap: 12px; }
+        .profile-completion { display: grid; gap: 8px; }
+        .profile-completion-label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+        .profile-completion-label strong { font-size: 14px; }
+        .profile-progress-track { height: 9px; background: #EAECE7; border-radius: 10px; overflow: hidden; }
+        .profile-progress-value { height: 100%; width: 0; background: var(--lime); border-radius: inherit; transition: width 180ms ease; }
+        .profile-overview-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .profile-overview-buttons .entry-button { flex: 1 1 auto; }
+        .profile-section { background: white; padding: 23px; border: 1px solid var(--border); border-radius: 18px; min-width: 0; }
+        .profile-section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+        .profile-section-heading h3 { font-size: 18px; margin-bottom: 5px; }
+        .profile-section-heading p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .profile-item-list { display: grid; gap: 10px; }
+        .profile-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 15px; border: 1px solid var(--border); border-radius: 12px; }
+        .profile-item-main { min-width: 0; overflow-wrap: anywhere; }
+        .profile-item-main h4 { font-size: 15px; margin-bottom: 4px; }
+        .profile-item-meta { color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .profile-item-description { margin-top: 8px; font-size: 13px; line-height: 1.55; white-space: pre-line; }
+        .profile-item-link { display: inline-block; margin-top: 8px; color: #5746C8; font-size: 13px; overflow-wrap: anywhere; }
+        .profile-item-actions { display: flex; gap: 7px; flex-shrink: 0; }
+        .profile-plan-integration { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+        .profile-plan-integration h4 { margin-bottom: 6px; font-size: 15px; }
+        .profile-competency-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .profile-competency { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+        .profile-competency strong { font-size: 13px; }
+        .profile-competency span { color: var(--muted); font-size: 11px; }
+        .profile-competency select { max-width: 180px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--text); font: inherit; font-size: 11px; }
+        .profile-objective-list { display: grid; gap: 8px; }
+        .profile-objective { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .profile-objective:last-child { border-bottom: 0; }
+        .profile-note { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+        .profile-dialog { width: min(760px, calc(100% - 28px)); max-height: 90vh; margin: auto; padding: 0; border: 0; border-radius: 18px; color: var(--text); box-shadow: 0 24px 80px rgba(0,0,0,.24); }
+        .profile-dialog::backdrop { background: rgba(22, 25, 30, .56); }
+        .profile-dialog-form { display: grid; gap: 20px; padding: 25px; }
+        .profile-dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+        .profile-dialog-heading h2 { font-size: 21px; }
+        .profile-dialog-heading p { margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .profile-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .profile-form-grid .wide { grid-column: 1 / -1; }
+        .profile-form-grid input[type="file"] { padding: 9px; }
+        .profile-photo-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .profile-photo-tools img, .profile-photo-tools .profile-photo-placeholder { width: 54px; height: 54px; font-size: 20px; }
+        .profile-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
+        .profile-dialog-status { color: #B34B4B; font-size: 13px; }
+        .profile-entry-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .profile-entry-fields .wide { grid-column: 1 / -1; }
+        .profile-entry-fields select[multiple] { min-height: 110px; }
+        .profile-checkbox-field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .profile-checkbox-field input { accent-color: var(--purple); }
+        .cv-export-dialog { width: min(1100px, calc(100% - 24px)); }
+        .cv-export-layout { display: grid; grid-template-columns: minmax(220px, .75fr) minmax(0, 1.6fr); gap: 22px; align-items: start; }
+        .cv-export-options { display: grid; gap: 18px; }
+        .cv-option-group { display: grid; gap: 9px; }
+        .cv-option-group h3 { font-size: 14px; }
+        .cv-option-group label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.4; }
+        .cv-option-group input { margin-top: 2px; accent-color: var(--purple); }
+        .cv-preview-shell { max-height: 65vh; overflow: auto; padding: 18px; background: #E9E8E4; border-radius: 12px; }
+        .cv-document { max-width: 720px; min-height: 560px; margin: 0 auto; padding: 40px 44px; background: white; color: #20242B; font: 13px/1.5 Arial, Helvetica, sans-serif; }
+        .cv-document.template-modern .cv-document-header { border-top: 6px solid var(--purple); padding-top: 15px; }
+        .cv-document.template-classic .cv-document-header { border-bottom: 1px solid #777; padding-bottom: 14px; }
+        .cv-document-header { position: relative; margin-bottom: 20px; }
+        .cv-document-header h1 { font-size: 26px; line-height: 1.2; }
+        .cv-document-title { margin-top: 4px; color: #5746C8; font-size: 15px; font-weight: bold; }
+        .cv-document-contact { margin-top: 8px; color: #444; font-size: 11px; overflow-wrap: anywhere; }
+        .cv-document-photo { float: right; width: 68px; height: 68px; margin: 0 0 12px 16px; border-radius: 50%; object-fit: cover; }
+        .cv-document-section { margin-top: 17px; }
+        .cv-document-section h2 { margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px solid #D9D9D9; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+        .template-modern .cv-document-section h2 { color: #5746C8; border-color: #C8C0FF; }
+        .cv-document-entry { margin-top: 9px; break-inside: avoid; }
+        .cv-document-entry h3 { font-size: 13px; }
+        .cv-document-meta { color: #555; font-size: 11px; }
+        .cv-document-entry p { margin-top: 4px; white-space: pre-line; }
+        .cv-document-entry ul { margin: 4px 0 0 18px; }
+        .cv-document-empty { color: var(--muted); font-size: 13px; }
+        .cv-option-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: white; color: var(--text); font: inherit; font-size: 13px; }
+        #cvSectionOptions { display: grid; gap: 9px; }
 
 
         /* =========================================
@@ -879,7 +984,7 @@
                 padding: 15px;
             }
 
-            .logo {
+            .sidebar-header {
                 margin-bottom: 15px;
             }
 
@@ -924,15 +1029,21 @@
                 grid-column: auto;
             }
 
-            .profile {
-                gap: 5px;
-            }
-
             .entry-form, .entry-form.objective-form { grid-template-columns: 1fr; }
             .entry-button { width: 100%; }
             .management-card { padding: 18px; }
             .entry-item { align-items: flex-start; flex-direction: column; }
             .entry-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+            .profile-overview { grid-template-columns: 1fr; }
+            .profile-section { padding: 18px; }
+            .profile-section-heading { flex-direction: column; }
+            .profile-item { flex-direction: column; }
+            .profile-item-actions { flex-wrap: wrap; }
+            .profile-form-grid, .profile-entry-fields { grid-template-columns: 1fr; }
+            .profile-form-grid .wide, .profile-entry-fields .wide { grid-column: auto; }
+            .cv-export-layout { grid-template-columns: 1fr; }
+            .cv-preview-shell { max-height: 52vh; padding: 9px; }
+            .cv-document { min-height: 450px; padding: 25px 20px; }
         }
 
     </style>
@@ -948,8 +1059,15 @@
 
         <aside class="sidebar">
 
-            <div class="logo">
-                <span>↗</span> CareerOS
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span>↗</span> CareerOS
+                </div>
+
+                <div class="profile">
+                    <span class="notification-icon" aria-label="Notificações">🔔</span>
+                    <div class="avatar" aria-label="Perfil de Madalena">M</div>
+                </div>
             </div>
 
             <nav class="nav-menu">
@@ -1005,28 +1123,16 @@
 
         <main class="main">
 
-            <!-- Cabeçalho -->
-
-            <header class="topbar">
-
-                <div class="welcome">
-                    <h1>Olá, Joana! 👋</h1>
-                    <p>O teu percurso está a evoluir. Continua assim!</p>
-                </div>
-
-                <div class="profile">
-                    <span>🔔</span>
-                    <div class="avatar">JS</div>
-                </div>
-
-            </header>
-
-
             <!-- =================================
                  DASHBOARD
             ================================== -->
 
             <section id="dashboard" class="page-content active">
+
+                <div class="welcome dashboard-welcome">
+                    <h1>Olá, Madalena! 👋</h1>
+                    <p id="welcomeMessage">Adiciona objetivos e competências para acompanhares o teu percurso.</p>
+                </div>
 
                 <!-- Objetivo profissional -->
 
@@ -1035,12 +1141,12 @@
                     <div class="hero-content">
 
                         <span class="hero-label">
-                            O teu objetivo profissional
+                            Objetivo em foco
                         </span>
 
-                        <h2>Senior Product Designer</h2>
+                        <h2 id="dashboardGoal">Ainda sem objetivo</h2>
 
-                        <p>O próximo passo da tua carreira começa aqui.</p>
+                        <p id="dashboardGoalDescription">Adiciona um objetivo para orientar o teu plano.</p>
 
                         <button class="primary-button" onclick="showPage('plano')">
                             Ver o meu plano →
@@ -1057,20 +1163,20 @@
 
                     <article class="stat-card">
                         <span class="stat-icon green">◉</span>
-                        <div class="number">72%</div>
-                        <p>Correspondência com o objetivo</p>
+                        <div class="number" id="activeObjectiveStat">0</div>
+                        <p>Objetivos em curso</p>
                     </article>
 
                     <article class="stat-card">
                         <span class="stat-icon purple">↗</span>
-                        <div class="number">+8%</div>
-                        <p>Progresso desde o último mês</p>
+                        <div class="number" id="completedObjectiveStat">0</div>
+                        <p>Objetivos concluídos</p>
                     </article>
 
                     <article class="stat-card">
                         <span class="stat-icon orange">★</span>
-                        <div class="number">8</div>
-                        <p>Competências dominadas</p>
+                        <div class="number" id="acquiredSkillStat">0</div>
+                        <p>Competências adquiridas</p>
                     </article>
 
                 </section>
@@ -1090,34 +1196,34 @@
                         <div class="timeline">
 
                             <div class="timeline-item">
-                                <div class="timeline-dot">✓</div>
+                                <div class="timeline-dot current" id="dashboardTimelineObjectiveDot">1</div>
                                 <div class="timeline-info">
-                                    <strong>Perfil profissional</strong>
-                                    <p>Concluído</p>
+                                    <strong>Objetivos</strong>
+                                    <p id="dashboardTimelineObjectives">0 em curso · 0 concluídos</p>
                                 </div>
                             </div>
 
                             <div class="timeline-item">
-                                <div class="timeline-dot">✓</div>
+                                <div class="timeline-dot pending" id="dashboardTimelineSkillDot">2</div>
                                 <div class="timeline-info">
-                                    <strong>Objetivo definido</strong>
-                                    <p>Senior Product Designer</p>
+                                    <strong>Competências</strong>
+                                    <p id="dashboardTimelineSkills">0 adquiridas · 0 registadas</p>
                                 </div>
                             </div>
 
                             <div class="timeline-item">
-                                <div class="timeline-dot current">3</div>
+                                <div class="timeline-dot pending" id="dashboardTimelineActionDot">3</div>
                                 <div class="timeline-info">
-                                    <strong>Desenvolver competências</strong>
-                                    <p>4 competências prioritárias</p>
+                                    <strong>Plano de ações</strong>
+                                    <p id="dashboardTimelineActions">Ainda sem ações</p>
                                 </div>
                             </div>
 
                             <div class="timeline-item">
-                                <div class="timeline-dot pending">4</div>
+                                <div class="timeline-dot pending" id="dashboardTimelineNextDot">4</div>
                                 <div class="timeline-info">
-                                    <strong>Atingir o objetivo</strong>
-                                    <p>Evoluir na tua carreira</p>
+                                    <strong>Próximo passo</strong>
+                                    <p id="dashboardNextStep">Adiciona o teu primeiro objetivo.</p>
                                 </div>
                             </div>
 
@@ -1145,52 +1251,7 @@
                         <p class="ai-status" id="actionsStatus" hidden></p>
 
                         <div class="action-list" id="actionList">
-
-                            <label class="action-item">
-
-                                <input type="checkbox" class="action-check">
-
-                                <div class="action-info">
-                                    <strong class="action-title">
-                                        Fazer o curso de UX Strategy
-                                    </strong>
-                                    <p>2h · Online</p>
-                                </div>
-
-                                <span class="action-icon">▶</span>
-
-                            </label>
-
-                            <label class="action-item">
-
-                                <input type="checkbox" class="action-check">
-
-                                <div class="action-info">
-                                    <strong class="action-title">
-                                        Praticar Design Systems
-                                    </strong>
-                                    <p>Projeto prático · 3h</p>
-                                </div>
-
-                                <span class="action-icon">◇</span>
-
-                            </label>
-
-                            <label class="action-item">
-
-                                <input type="checkbox" class="action-check">
-
-                                <div class="action-info">
-                                    <strong class="action-title">
-                                        Atualizar o teu portefólio
-                                    </strong>
-                                    <p>Ação sugerida · 1h</p>
-                                </div>
-
-                                <span class="action-icon">▣</span>
-
-                            </label>
-
+                            <p class="empty-state">Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos.</p>
                         </div>
 
                     </article>
@@ -1200,10 +1261,10 @@
 
                     <article class="card progress-card">
 
-                        <h3>Progresso do plano</h3>
+                        <h3>Progresso das ações</h3>
 
                         <div class="progress-circle" id="progressCircle">
-                            <strong id="progressValue">72%</strong>
+                            <strong id="progressValue">—</strong>
                         </div>
 
                         <div class="progress-details">
@@ -1215,7 +1276,7 @@
 
                             <div class="progress-row">
                                 <span class="status-dot pending"></span>
-                                <span id="pendingCount">3 ações por concluir</span>
+                                <span id="pendingCount">Sem ações por concluir</span>
                             </div>
 
                         </div>
@@ -1232,9 +1293,112 @@
             ================================== -->
 
             <section id="perfil" class="page-content">
-                <div class="simple-page">
-                    <h2>O meu perfil</h2>
-                    <p>Área para consultar e editar a tua informação profissional.</p>
+                <div class="management-page profile-page">
+                    <div class="management-intro">
+                        <h2>O meu currículo</h2>
+                        <p>Consulta e atualiza o teu percurso profissional num só lugar. As alterações ficam guardadas neste navegador.</p>
+                    </div>
+
+                    <article class="profile-section profile-overview">
+                        <div class="profile-identity">
+                            <img class="profile-photo" id="profileOverviewPhoto" alt="Fotografia de perfil" hidden>
+                            <div class="profile-photo-placeholder" id="profileOverviewPhotoPlaceholder" aria-hidden="true">M</div>
+                            <div>
+                                <h2 id="profileOverviewName">Madalena</h2>
+                                <p class="profile-title" id="profileOverviewTitle">Adiciona o teu título profissional</p>
+                                <p class="profile-contact-line" id="profileOverviewContact">Adiciona a tua localização e contactos.</p>
+                            </div>
+                        </div>
+                        <div class="profile-overview-actions">
+                            <div class="profile-completion">
+                                <div class="profile-completion-label">
+                                    <span>Preenchimento do perfil</span>
+                                    <strong id="profileCompletionText">0%</strong>
+                                </div>
+                                <div class="profile-progress-track" id="profileProgressTrack" role="progressbar" aria-label="Preenchimento do perfil" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                    <div class="profile-progress-value" id="profileProgressValue"></div>
+                                </div>
+                                    <span class="list-count" id="profileCompletionDetail">0 de 11 áreas preenchidas</span>
+                            </div>
+                            <div class="profile-overview-buttons">
+                                <button class="entry-button" type="button" id="editProfileButton">Editar perfil</button>
+                                <button class="entry-button" type="button" id="openCvExportButton">Exportar CV em PDF</button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div>
+                                <h3>Resumo profissional</h3>
+                                <p>Apresentação, especializações e direção profissional.</p>
+                            </div>
+                            <button class="small-action" type="button" id="editSummaryButton">Editar resumo</button>
+                        </div>
+                        <div id="profileSummaryView"></div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Experiência profissional</h3><p>Funções, responsabilidades e resultados alcançados.</p></div>
+                            <button class="entry-button" type="button" data-profile-add="experiences">+ Adicionar experiência</button>
+                        </div>
+                        <div class="profile-item-list" id="profileExperiences"></div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Formação académica</h3><p>Estudos, graus académicos e formação complementar.</p></div>
+                            <button class="entry-button" type="button" data-profile-add="education">+ Adicionar formação</button>
+                        </div>
+                        <div class="profile-item-list" id="profileEducation"></div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Competências</h3><p>Dados partilhados com a aba Competências. Classifica-as como técnicas, interpessoais ou ferramentas.</p></div>
+                            <button class="small-action" type="button" id="manageProfileSkills">Gerir competências</button>
+                        </div>
+                        <div class="profile-competency-list" id="profileSkills"></div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Certificações e cursos concluídos</h3><p>Regista cursos concluídos e certificações relevantes.</p></div>
+                            <button class="entry-button" type="button" data-profile-add="certifications">+ Adicionar curso ou certificação</button>
+                        </div>
+                        <div class="profile-item-list" id="profileCertifications"></div>
+                        <p class="profile-note">As formações pesquisadas na aba Formação são sugestões disponíveis, não comprovativos de conclusão. Adiciona aqui apenas cursos que concluíste.</p>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Idiomas</h3><p>Idiomas e respetivo nível de proficiência.</p></div>
+                            <button class="entry-button" type="button" data-profile-add="languages">+ Adicionar idioma</button>
+                        </div>
+                        <div class="profile-item-list" id="profileLanguages"></div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Projetos e portefólio</h3><p>Projetos desenvolvidos, papel desempenhado e competências aplicadas.</p></div>
+                            <button class="entry-button" type="button" data-profile-add="projects">+ Adicionar projeto</button>
+                        </div>
+                        <div class="profile-item-list" id="profileProjects"></div>
+                        <div class="profile-plan-integration">
+                            <h4>Ações concluídas no Plano</h4>
+                            <p class="profile-note">Adiciona ao CV as ações concluídas que representem projetos ou trabalho relevante. Podes associar competências já registadas.</p>
+                            <div class="profile-item-list" id="profilePlanActions"></div>
+                        </div>
+                    </article>
+
+                    <article class="profile-section">
+                        <div class="profile-section-heading">
+                            <div><h3>Objetivos profissionais</h3><p>Objetivos sincronizados com a aba Objetivos.</p></div>
+                            <button class="small-action" type="button" id="manageProfileObjectives">Gerir objetivos</button>
+                        </div>
+                        <div class="profile-objective-list" id="profileObjectives"></div>
+                    </article>
                 </div>
             </section>
 
@@ -1413,6 +1577,129 @@
 
     </div>
 
+    <dialog class="profile-dialog" id="profileDetailsDialog">
+        <form class="profile-dialog-form" id="profileDetailsForm">
+            <div class="profile-dialog-heading">
+                <div><h2>Editar perfil</h2><p>Os dados pessoais e o resumo profissional aparecem no teu CV.</p></div>
+                <button class="small-action" type="button" data-dialog-close="profileDetailsDialog" aria-label="Fechar">Fechar</button>
+            </div>
+            <div class="profile-form-grid">
+                <div class="form-field wide">
+                    <label for="profilePhotoInput">Fotografia de perfil (opcional)</label>
+                    <div class="profile-photo-tools">
+                        <img id="profileDialogPhoto" alt="Pré-visualização da fotografia" hidden>
+                        <div class="profile-photo-placeholder" id="profileDialogPhotoPlaceholder" aria-hidden="true">M</div>
+                        <input id="profilePhotoInput" type="file" accept="image/*">
+                        <button class="small-action" type="button" id="removeProfilePhoto">Remover fotografia</button>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="profileFullName">Nome completo</label>
+                    <input id="profileFullName" type="text" maxlength="100" required>
+                </div>
+                <div class="form-field">
+                    <label for="profileLocation">Localização (cidade e país)</label>
+                    <input id="profileLocation" type="text" maxlength="100" placeholder="Ex.: Lisboa, Portugal">
+                </div>
+                <div class="form-field">
+                    <label for="profileEmail">Email</label>
+                    <input id="profileEmail" type="email" maxlength="150">
+                </div>
+                <div class="form-field">
+                    <label for="profilePhone">Telefone</label>
+                    <input id="profilePhone" type="tel" maxlength="40">
+                </div>
+                <div class="form-field">
+                    <label for="profileLinkedIn">LinkedIn</label>
+                    <input id="profileLinkedIn" type="url" maxlength="250" placeholder="https://linkedin.com/in/...">
+                </div>
+                <div class="form-field">
+                    <label for="profileWebsite">Website ou portefólio</label>
+                    <input id="profileWebsite" type="url" maxlength="250" placeholder="https://...">
+                </div>
+                <div class="form-field">
+                    <label for="profileTitle">Cargo ou área profissional</label>
+                    <input id="profileTitle" type="text" maxlength="100" placeholder="Ex.: Product Designer">
+                </div>
+                <div class="form-field">
+                    <label for="profileYearsExperience">Anos de experiência</label>
+                    <input id="profileYearsExperience" type="number" min="0" max="70" step="1" placeholder="Ex.: 5">
+                </div>
+                <div class="form-field wide">
+                    <label for="profileSpecialties">Áreas de especialização</label>
+                    <input id="profileSpecialties" type="text" maxlength="250" placeholder="Separa as áreas por vírgulas">
+                </div>
+                <div class="form-field wide">
+                    <label for="profileInterests">Interesses e objetivos profissionais</label>
+                    <textarea id="profileInterests" rows="2" maxlength="600"></textarea>
+                </div>
+                <div class="form-field wide">
+                    <label for="profileSummary">Apresentação profissional</label>
+                    <textarea id="profileSummary" rows="5" maxlength="1600" placeholder="Resume a tua experiência, pontos fortes e o valor que trazes."></textarea>
+                </div>
+            </div>
+            <p class="profile-dialog-status" id="profileDetailsStatus" role="status" hidden></p>
+            <div class="profile-dialog-actions">
+                <button class="small-action" type="button" data-dialog-close="profileDetailsDialog">Cancelar</button>
+                <button class="entry-button" type="submit">Guardar alterações</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="profile-dialog" id="profileEntryDialog">
+        <form class="profile-dialog-form" id="profileEntryForm">
+            <div class="profile-dialog-heading">
+                <div><h2 id="profileEntryTitle">Adicionar informação</h2><p>Este registo fica guardado no teu perfil local.</p></div>
+                <button class="small-action" type="button" data-dialog-close="profileEntryDialog" aria-label="Fechar">Fechar</button>
+            </div>
+            <div class="profile-entry-fields" id="profileEntryFields"></div>
+            <p class="profile-dialog-status" id="profileEntryStatus" role="status" hidden></p>
+            <div class="profile-dialog-actions">
+                <button class="small-action" type="button" data-dialog-close="profileEntryDialog">Cancelar</button>
+                <button class="entry-button" type="submit">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="profile-dialog cv-export-dialog" id="cvExportDialog">
+        <div class="profile-dialog-form">
+            <div class="profile-dialog-heading">
+                <div><h2>Pré-visualizar CV</h2><p>Escolhe um modelo, o idioma e as secções. A exportação abre o diálogo de impressão para guardares em PDF.</p></div>
+                <button class="small-action" type="button" data-dialog-close="cvExportDialog" aria-label="Fechar">Fechar</button>
+            </div>
+            <div class="cv-export-layout">
+                <div class="cv-export-options">
+                    <div class="cv-option-group">
+                        <h3>Modelo</h3>
+                        <label><input type="radio" name="cvTemplate" value="classic" checked> Clássico</label>
+                        <label><input type="radio" name="cvTemplate" value="modern"> Moderno</label>
+                    </div>
+                    <div class="cv-option-group">
+                        <label for="cvLanguage">Idioma do currículo</label>
+                        <select id="cvLanguage">
+                            <option value="pt">Português</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                    <div class="cv-option-group">
+                        <h3>Secções a incluir</h3>
+                        <div id="cvSectionOptions"></div>
+                    </div>
+                    <div class="cv-option-group">
+                        <label><input id="cvIncludePhoto" type="checkbox" disabled> Incluir fotografia (opcional)</label>
+                    </div>
+                </div>
+                <div class="cv-preview-shell">
+                    <div id="cvPreviewDocument" aria-label="Pré-visualização do currículo"></div>
+                </div>
+            </div>
+            <p class="profile-dialog-status" id="cvExportStatus" role="status" hidden></p>
+            <div class="profile-dialog-actions">
+                <button class="small-action" type="button" data-dialog-close="cvExportDialog">Fechar pré-visualização</button>
+                <button class="entry-button" type="button" id="printCvButton">Imprimir / Guardar como PDF</button>
+            </div>
+        </div>
+    </dialog>
 
     <!-- =========================================
          14. JAVASCRIPT
@@ -1420,6 +1707,7 @@
     ========================================== -->
 
     <script src="script.js"></script>
+    <script src="profile.js"></script>
 
 </body>
 </html>

@@ -60,26 +60,15 @@ const actionList = document.getElementById("actionList");
 
 function updateProgress() {
 
-    // Lê as ações no momento do cálculo, porque a lista pode ser
-    // substituída por sugestões da IA.
     const checkboxes = document.querySelectorAll(".action-check");
+    const totalActions = actions.length;
+    const completedActions = actions.filter(action => action.completed).length;
+    const percentage = totalActions
+        ? Math.round((completedActions / totalActions) * 100)
+        : 0;
 
-    // Conta o total de ações
-    const totalActions = checkboxes.length;
-
-    // Conta as ações selecionadas
-    const completedActions = document.querySelectorAll(
-        ".action-check:checked"
-    ).length;
-
-    // Calcula a percentagem de conclusão
-    const percentage = Math.round(
-        (completedActions / totalActions) * 100
-    );
-
-    // Atualiza o círculo de progresso
     document.getElementById("progressValue").textContent =
-        percentage + "%";
+        totalActions ? `${percentage}%` : "—";
 
     document.getElementById("progressCircle").style.background =
         `conic-gradient(
@@ -87,25 +76,18 @@ function updateProgress() {
                     #EAECE7 ${percentage}% 100%
                 )`;
 
-    // Atualiza os textos
     document.getElementById("completedCount").textContent =
-        completedActions + " ações concluídas";
+        `${completedActions} ${completedActions === 1 ? "ação concluída" : "ações concluídas"}`;
 
     document.getElementById("pendingCount").textContent =
-        (totalActions - completedActions) + " ações por concluir";
+        totalActions
+            ? `${totalActions - completedActions} ${totalActions - completedActions === 1 ? "ação por concluir" : "ações por concluir"}`
+            : "Sem ações por concluir";
 
-    // Atualiza o aspeto visual de cada ação
     checkboxes.forEach(checkbox => {
-
         const actionItem = checkbox.closest(".action-item");
-
-        actionItem.classList.toggle(
-            "done",
-            checkbox.checked
-        );
-
+        actionItem.classList.toggle("done", checkbox.checked);
     });
-
 }
 
 
@@ -116,7 +98,13 @@ function updateProgress() {
 actionList.addEventListener("change", event => {
 
     if (event.target.classList.contains("action-check")) {
+        const action = actions.find(item => item.id === event.target.dataset.actionId);
+        if (!action) return;
+
+        action.completed = event.target.checked;
+        saveEntries(STORAGE_KEYS.actions, actions);
         updateProgress();
+        updateDashboard();
     }
 
 });
@@ -129,7 +117,8 @@ actionList.addEventListener("change", event => {
 
 const STORAGE_KEYS = {
     skills: "careeros_skills",
-    objectives: "careeros_objectives"
+    objectives: "careeros_objectives",
+    actions: "careeros_actions"
 };
 
 function loadEntries(key) {
@@ -143,6 +132,7 @@ function loadEntries(key) {
 
 let skills = loadEntries(STORAGE_KEYS.skills);
 let objectives = loadEntries(STORAGE_KEYS.objectives);
+let actions = loadEntries(STORAGE_KEYS.actions);
 let activeAssessment = null;
 const trainingObjectiveList = document.getElementById("trainingObjectiveList");
 const trainingEmptyState = document.getElementById("trainingEmptyState");
@@ -192,6 +182,7 @@ function renderSkills() {
     if (!skills.length) {
         list.append(createEntryText("p", "empty-state", "Ainda não adicionaste competências. Usa o formulário acima para começares."));
         renderJobSearchSkills();
+        updateDashboard();
         return;
     }
 
@@ -227,6 +218,7 @@ function renderSkills() {
     });
 
     renderJobSearchSkills();
+    updateDashboard();
 }
 
 function renderObjectives() {
@@ -239,6 +231,7 @@ function renderObjectives() {
     if (!objectives.length) {
         list.append(createEntryText("p", "empty-state", "Ainda não adicionaste objetivos. Regista acima aquilo que queres alcançar."));
         renderTrainingObjectives();
+        updateDashboard();
         return;
     }
 
@@ -264,6 +257,7 @@ function renderObjectives() {
     });
 
     renderTrainingObjectives();
+    updateDashboard();
 }
 
 function renderTrainingObjectives() {
@@ -291,6 +285,102 @@ function isAcquiredSkill(skill) {
 
 function getAcquiredSkills() {
     return skills.filter(isAcquiredSkill);
+}
+
+function updateDashboard() {
+    const activeObjectives = objectives.filter(objective => !objective.completed);
+    const completedObjectives = objectives.filter(objective => objective.completed);
+    const acquiredSkills = getAcquiredSkills();
+    const completedActions = actions.filter(action => action.completed).length;
+    const focusObjective = activeObjectives[0];
+    const heroLabel = document.querySelector(".hero-label");
+
+    if (!actions.length) {
+        const emptyMessage = activeObjectives.length
+            ? "Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos."
+            : "Adiciona um objetivo para criares ações relevantes.";
+        const emptyState = actionList.querySelector(".empty-state");
+        if (emptyState) {
+            emptyState.textContent = emptyMessage;
+        } else {
+            actionList.replaceChildren(createEntryText("p", "empty-state", emptyMessage));
+        }
+    }
+
+    document.getElementById("activeObjectiveStat").textContent = activeObjectives.length;
+    document.getElementById("completedObjectiveStat").textContent = completedObjectives.length;
+    document.getElementById("acquiredSkillStat").textContent = acquiredSkills.length;
+
+    document.getElementById("dashboardGoal").textContent =
+        focusObjective ? focusObjective.name : "Ainda sem objetivo em curso";
+    document.getElementById("dashboardGoalDescription").textContent =
+        focusObjective?.description ||
+        (focusObjective
+            ? "Este objetivo orienta as tuas sugestões e pesquisas."
+            : objectives.length
+                ? "Todos os objetivos registados estão concluídos. Adiciona um novo para continuar."
+                : "Adiciona um objetivo para orientar o teu plano.");
+    heroLabel.textContent = focusObjective
+        ? "Objetivo em foco"
+        : completedObjectives.length
+            ? "Objetivos concluídos"
+            : "Começa o teu percurso";
+
+    document.getElementById("welcomeMessage").textContent =
+        objectives.length || skills.length
+            ? `${activeObjectives.length} ${activeObjectives.length === 1 ? "objetivo" : "objetivos"} em curso · ${acquiredSkills.length} competências adquiridas.`
+            : "Adiciona objetivos e competências para acompanhares o teu percurso.";
+
+    document.getElementById("dashboardTimelineObjectives").textContent =
+        `${activeObjectives.length} em curso · ${completedObjectives.length} concluídos`;
+    document.getElementById("dashboardTimelineSkills").textContent =
+        `${acquiredSkills.length} adquiridas · ${skills.length} registadas`;
+    document.getElementById("dashboardTimelineActions").textContent =
+        actions.length
+            ? `${completedActions} de ${actions.length} concluídas`
+            : "Ainda sem ações";
+
+    const currentStage = !activeObjectives.length
+        ? 0
+        : !acquiredSkills.length
+            ? 1
+            : !actions.length || completedActions < actions.length
+                ? 2
+                : 3;
+    [
+        "dashboardTimelineObjectiveDot",
+        "dashboardTimelineSkillDot",
+        "dashboardTimelineActionDot",
+        "dashboardTimelineNextDot"
+    ].forEach((id, index) => {
+        const dot = document.getElementById(id);
+        const state = index < currentStage
+            ? "complete"
+            : index === currentStage
+                ? "current"
+                : "pending";
+        dot.classList.remove("complete", "current", "pending");
+        dot.classList.add(state);
+        dot.textContent = state === "complete" ? "✓" : String(index + 1);
+    });
+
+    const nextStep = !objectives.length
+        ? "Adiciona o teu primeiro objetivo."
+        : !activeObjectives.length
+            ? "Adiciona um novo objetivo para continuar."
+            : !skills.length
+                ? "Regista competências relacionadas com o objetivo."
+                : acquiredSkills.length < skills.length
+                    ? "Avalia as competências ainda por confirmar."
+                    : !actions.length
+                        ? "Gera ações com IA a partir dos teus objetivos."
+                        : completedActions < actions.length
+                            ? "Conclui uma das ações do teu plano."
+                            : "Revê os objetivos ou gera novas ações.";
+    document.getElementById("dashboardNextStep").textContent = nextStep;
+
+    const suggestButton = document.getElementById("suggestActionsButton");
+    if (suggestButton) suggestButton.disabled = activeObjectives.length === 0;
 }
 
 function renderJobSearchSkills() {
@@ -524,10 +614,6 @@ document.getElementById("objectiveForm").addEventListener("submit", event => {
     renderObjectives();
 });
 
-renderSkills();
-renderObjectives();
-
-
 // =========================================
 // 4. FUNCIONALIDADES DE IA
 // =========================================
@@ -621,9 +707,8 @@ async function runAiTask({ button, statusElement, messages, loadingMessage, onSu
 
 // Contexto do utilizador que é enviado à IA em todos os pedidos.
 function getMainGoal() {
-    const title = document.querySelector(".hero h2");
-    const text = title ? title.textContent.trim() : "";
-    return text || "o meu objetivo profissional";
+    const activeObjective = objectives.find(objective => !objective.completed);
+    return activeObjective ? activeObjective.name : "não definido";
 }
 
 function buildProfileContext() {
@@ -632,10 +717,10 @@ function buildProfileContext() {
         : "- (nenhuma competência registada)";
 
     const objectivesText = objectives.length
-        ? objectives.map(objective => `- ${objective.name}${objective.completed ? " (concluído)" : ""}`).join("\n")
+        ? objectives.map(objective => `- ${objective.name}${objective.completed ? " (concluído)" : " (em curso)"}`).join("\n")
         : "- (nenhum objetivo registado)";
 
-    return `Objetivo profissional: ${getMainGoal()}
+    return `Objetivo em foco: ${getMainGoal()}
 
 Competências:
 ${skillsText}
@@ -670,19 +755,38 @@ function toItems(value) {
 const suggestActionsButton = document.getElementById("suggestActionsButton");
 const actionsStatus = document.getElementById("actionsStatus");
 
-function createActionElement(title, detail) {
+function createActionElement(action) {
     const item = createEntryText("label", "action-item");
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "action-check";
+    checkbox.dataset.actionId = action.id;
+    checkbox.checked = Boolean(action.completed);
     const info = createEntryText("div", "action-info");
-    info.append(createEntryText("strong", "action-title", title));
-    if (detail) info.append(createEntryText("p", "", detail));
+    info.append(createEntryText("strong", "action-title", action.title));
+    if (action.detail) info.append(createEntryText("p", "", action.detail));
     item.append(checkbox, info, createEntryText("span", "action-icon", "✦"));
     return item;
 }
 
+function renderSavedActions() {
+    actionList.replaceChildren();
+
+    if (!actions.length) {
+        const message = objectives.some(objective => !objective.completed)
+            ? "Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos."
+            : "Adiciona um objetivo para criares ações relevantes.";
+        actionList.append(createEntryText("p", "empty-state", message));
+    } else {
+        actionList.replaceChildren(...actions.map(createActionElement));
+    }
+
+    updateProgress();
+    updateDashboard();
+}
+
 suggestActionsButton.addEventListener("click", () => {
+    if (!objectives.some(objective => !objective.completed)) return;
 
     runAiTask({
         button: suggestActionsButton,
@@ -703,17 +807,19 @@ Responde apenas com JSON neste formato:
             }
         ],
         onSuccess: data => {
-            const actions = toItems(data.actions).slice(0, 3);
+            const suggestions = toItems(data.actions).slice(0, 3);
 
-            if (!actions.length) {
+            if (!suggestions.length) {
                 throw new Error("A IA não devolveu sugestões. Tenta novamente.");
             }
 
-            actionList.replaceChildren(
-                ...actions.map(action => createActionElement(action.title, action.detail))
-            );
-
-            updateProgress();
+            actions = suggestions.map((action, index) => ({
+                id: `${Date.now()}-${index}`,
+                ...action,
+                completed: false
+            }));
+            saveEntries(STORAGE_KEYS.actions, actions);
+            renderSavedActions();
         }
     });
 
@@ -1140,3 +1246,8 @@ searchJobsButton.addEventListener("click", async () => {
         searchJobsButton.disabled = getAcquiredSkills().length === 0;
     }
 });
+
+
+renderSkills();
+renderObjectives();
+renderSavedActions();
