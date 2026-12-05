@@ -11,6 +11,14 @@
 // 1. NAVEGAÇÃO ENTRE PÁGINAS
 // =========================================
 
+const PAGE_TITLES = {
+    dashboard: "Dashboard",
+    perfil: "Perfil",
+    objetivos: "Objetivos",
+    competencias: "Competências",
+    plano: "Plano"
+};
+
 function showPage(pageId) {
 
     // Esconde todas as páginas
@@ -34,6 +42,51 @@ function showPage(pageId) {
         }
     });
 
+    // Atualiza o título da barra de topo
+    const title = document.getElementById("topbarTitle");
+    if (title) {
+        title.textContent = PAGE_TITLES[pageId] || "CareerOS";
+    }
+
+    updatePersonalization();
+
+}
+
+
+// =========================================
+// 1.1 PERSONALIZAÇÃO (nome do utilizador)
+// =========================================
+
+function getProfileName() {
+    try {
+        const profile = JSON.parse(localStorage.getItem("careeros_profile_cv") || "{}");
+        return String(profile.fullName || "").trim();
+    } catch (error) {
+        return "";
+    }
+}
+
+function initialsFromName(name) {
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    const first = parts[0][0];
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+    return (first + last).toUpperCase();
+}
+
+function updatePersonalization() {
+    const name = getProfileName();
+
+    const greeting = document.getElementById("dashboardGreeting");
+    if (greeting) {
+        greeting.textContent = name ? `Olá, ${name}! 👋` : "Olá! 👋";
+    }
+
+    const avatar = document.getElementById("topbarAvatar");
+    if (avatar) {
+        avatar.textContent = initialsFromName(name);
+        avatar.setAttribute("aria-label", name ? `Perfil de ${name}` : "Perfil");
+    }
 }
 
 
@@ -73,7 +126,7 @@ function updateProgress() {
     document.getElementById("progressCircle").style.background =
         `conic-gradient(
                     var(--lime) 0% ${percentage}%,
-                    #EAECE7 ${percentage}% 100%
+                    rgba(255, 255, 255, 0.1) ${percentage}% 100%
                 )`;
 
     document.getElementById("completedCount").textContent =
@@ -168,7 +221,9 @@ function renderSkills() {
         const item = createEntryText("div", "entry-item");
         const main = createEntryText("div", "entry-main");
         main.append(createEntryText("strong", "", skill.name));
-        main.append(createEntryText("p", "", skill.area || "Área não especificada"));
+        if (skill.area) {
+            main.append(createEntryText("p", "", skill.area));
+        }
         const level = skill.level || "Por avaliar";
         const levelClass = level === "Avançado" ? "completed" : "progress";
         const actions = createEntryText("div", "entry-actions");
@@ -342,6 +397,10 @@ function updateDashboard() {
     if (suggestButton) suggestButton.disabled = activeObjectives.length === 0;
     const actionsHint = document.getElementById("actionsHint");
     if (actionsHint) actionsHint.hidden = activeObjectives.length > 0;
+
+    // Passo progressivo: só sugere competências depois de existir um plano.
+    const refineHint = document.getElementById("refinePlanHint");
+    if (refineHint) refineHint.hidden = !(actions.length > 0 && skills.length === 0);
 }
 
 const skillForm = document.getElementById("skillForm");
@@ -517,26 +576,29 @@ skillForm.addEventListener("submit", event => {
     event.preventDefault();
     const name = skillNameInput.value.trim();
     const area = skillAreaInput.value.trim();
-    const level = document.getElementById("skillLevel").value;
+    const levelChoice = document.getElementById("skillLevel").value;
 
     if (!name) return;
 
-    if (level) {
-        skills.push({
-            id: Date.now().toString(),
-            name,
-            area,
-            level,
-            manuallySet: true,
-            assessedAt: new Date().toISOString()
-        });
-        saveEntries(STORAGE_KEYS.skills, skills);
-        skillForm.reset();
-        renderSkills();
+    // O teste de IA só corre quando é escolhido explicitamente.
+    if (levelChoice === "avaliar") {
+        startSkillAssessment({ name, area });
         return;
     }
 
-    startSkillAssessment({ name, area });
+    // Caminho por defeito: guardar a competência diretamente.
+    const hasLevel = levelChoice && levelChoice !== "sem-nivel";
+    skills.push({
+        id: Date.now().toString(),
+        name,
+        area,
+        level: hasLevel ? levelChoice : "Por avaliar",
+        manuallySet: hasLevel,
+        assessedAt: new Date().toISOString()
+    });
+    saveEntries(STORAGE_KEYS.skills, skills);
+    skillForm.reset();
+    renderSkills();
 });
 
 assessmentForm.addEventListener("submit", event => {
@@ -655,7 +717,7 @@ function setAiStatus(element, state, message) {
 
 // Executa um pedido à IA com loading state, bloqueio do botão e erro legível.
 async function runAiTask({ button, statusElement, messages, loadingMessage, onSuccess }) {
-    button.disabled = true;
+    if (button) button.disabled = true;
     setAiStatus(statusElement, "loading", loadingMessage);
 
     try {
@@ -665,7 +727,7 @@ async function runAiTask({ button, statusElement, messages, loadingMessage, onSu
     } catch (error) {
         setAiStatus(statusElement, "error", error.message || "Algo falhou. Tenta novamente.");
     } finally {
-        button.disabled = false;
+        if (button) button.disabled = false;
     }
 }
 
@@ -741,28 +803,41 @@ function createActionElement(action) {
 }
 
 function renderSavedActions() {
-    const message = objectives.some(objective => !objective.completed)
+    const hasActiveObjective = objectives.some(objective => !objective.completed);
+    const message = hasActiveObjective
         ? "Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos."
         : "Adiciona um objetivo para criares ações relevantes.";
 
     [actionList, planList].forEach(container => {
         container.replaceChildren();
-        if (!actions.length) {
-            container.append(createEntryText("p", "empty-state", message));
-        } else {
+
+        if (actions.length) {
             container.append(...actions.map(createActionElement));
+            return;
         }
+
+        const empty = createEntryText("div", "empty-state");
+        empty.append(createEntryText("p", "", message));
+
+        // No dashboard, o estado vazio ganha um botão que executa o próximo passo.
+        if (container === actionList && hasActiveObjective) {
+            let cta;
+            cta = createActionButton("✦ Gerar sugestões com IA", "entry-button", () => suggestActionsFromObjectives(cta));
+            empty.append(cta);
+        }
+
+        container.append(empty);
     });
 
     updateProgress();
     updateDashboard();
 }
 
-suggestActionsButton.addEventListener("click", () => {
+function suggestActionsFromObjectives(triggerButton = suggestActionsButton) {
     if (!objectives.some(objective => !objective.completed)) return;
 
     runAiTask({
-        button: suggestActionsButton,
+        button: triggerButton,
         statusElement: actionsStatus,
         loadingMessage: "A gerar sugestões…",
         messages: [
@@ -795,8 +870,15 @@ Responde apenas com JSON neste formato:
             renderSavedActions();
         }
     });
+}
 
-});
+suggestActionsButton.addEventListener("click", () => suggestActionsFromObjectives(suggestActionsButton));
+
+// Atalho progressivo: leva o utilizador a competências para afinar o plano.
+const refinePlanHint = document.getElementById("refinePlanHint");
+if (refinePlanHint) {
+    refinePlanHint.addEventListener("click", () => showPage("competencias"));
+}
 
 
 // -----------------------------------------
@@ -819,15 +901,17 @@ function createPlanElement(index, title, detail) {
     return item;
 }
 
-generatePlanButton.addEventListener("click", () => {
+// Gera o plano de desenvolvimento. Reutilizado pelo botão da página Plano
+// e pela geração automática logo após o onboarding.
+function requestPlan({ button, statusElement }) {
     if (!objectives.some(objective => !objective.completed)) {
-        setAiStatus(planStatus, "error", "Adiciona ou reabre um objetivo em curso para gerar um plano.");
+        setAiStatus(statusElement, "error", "Adiciona ou reabre um objetivo em curso para gerar um plano.");
         return;
     }
 
     runAiTask({
-        button: generatePlanButton,
-        statusElement: planStatus,
+        button,
+        statusElement,
         loadingMessage: "A gerar o teu plano…",
         messages: [
             { role: "system", content: AI_SYSTEM_PROMPT },
@@ -860,7 +944,10 @@ Responde apenas com JSON neste formato:
             renderSavedActions();
         }
     });
+}
 
+generatePlanButton.addEventListener("click", () => {
+    requestPlan({ button: generatePlanButton, statusElement: planStatus });
 });
 
 
@@ -889,75 +976,32 @@ renderSavedActions();
 
 const ONBOARDING_FLAG = "careeros_onboarding_done";
 const onboardingDialog = document.getElementById("onboardingDialog");
-const onboardingSteps = onboardingDialog.querySelectorAll(".onboarding-step");
-const onboardingStepLabel = document.getElementById("onboardingStepLabel");
-const onboardingStepper = document.getElementById("onboardingStepper");
-const onboardingNext = document.getElementById("onboardingNext");
-const onboardingBack = document.getElementById("onboardingBack");
+const onboardingForm = document.getElementById("onboardingForm");
 const onboardingFinish = document.getElementById("onboardingFinish");
-const onboardingSkip = document.getElementById("onboardingSkip");
-const onboardingAddSkill = document.getElementById("onboardingAddSkill");
-const onboardingSkillRow = document.getElementById("onboardingSkillRow");
+const onboardingExplore = document.getElementById("onboardingExplore");
+const onboardingStatus = document.getElementById("onboardingStatus");
+const onboardingGoalChips = document.getElementById("onboardingGoalChips");
+const onboardingMoreToggle = document.getElementById("onboardingMoreToggle");
+const onboardingMoreFields = document.getElementById("onboardingMoreFields");
 
-let currentOnboardingStep = 1;
-const TOTAL_ONBOARDING_STEPS = 3;
+// Clicar numa sugestão preenche o objetivo (resolve a "página em branco").
+onboardingGoalChips.addEventListener("click", event => {
+    const chip = event.target.closest(".chip");
+    if (!chip) return;
+    const goalInput = document.getElementById("onboardingGoal");
+    goalInput.value = chip.dataset.goal;
+    goalInput.focus();
+});
 
-function showOnboardingStep(step) {
-    onboardingSteps.forEach(s => {
-        s.hidden = Number(s.dataset.step) !== step;
-    });
-
-    // Atualiza stepper
-    const dots = onboardingStepper.querySelectorAll(".step-dot");
-    dots.forEach(dot => {
-        const dotStep = Number(dot.dataset.step);
-        dot.classList.toggle("active", dotStep === step);
-        dot.classList.toggle("done", dotStep < step);
-    });
-
-    onboardingStepLabel.textContent = `Passo ${step} de ${TOTAL_ONBOARDING_STEPS}`;
-
-    // Controlo de botões
-    onboardingBack.hidden = step === 1;
-    onboardingNext.hidden = step === TOTAL_ONBOARDING_STEPS;
-    onboardingFinish.hidden = step !== TOTAL_ONBOARDING_STEPS;
-    // O passo 3 (competências) é opcional
-    onboardingSkip.hidden = step !== 3;
-
-    currentOnboardingStep = step;
-}
-
-function validateOnboardingStep(step) {
-    if (step === 1) {
-        const name = document.getElementById("onboardingName").value.trim();
-        return Boolean(name);
-    }
-    if (step === 2) {
-        const goal = document.getElementById("onboardingGoal").value.trim();
-        return Boolean(goal);
-    }
-    return true; // passo 3 é opcional
-}
-
-function collectOnboardingSkills() {
-    const fields = onboardingSkillRow.querySelectorAll(".onboarding-skill-field");
-    const collected = [];
-    fields.forEach(field => {
-        const nameInput = field.querySelector(".ob-skill-name");
-        const levelSelect = field.querySelector(".ob-skill-level");
-        const name = nameInput.value.trim();
-        if (!name) return;
-        collected.push({
-            id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
-            name,
-            area: "",
-            level: levelSelect.value || "Por avaliar",
-            manuallySet: Boolean(levelSelect.value),
-            assessedAt: levelSelect.value ? new Date().toISOString() : null
-        });
-    });
-    return collected;
-}
+// Mostrar/ocultar os campos extra (opcionais).
+onboardingMoreToggle.addEventListener("click", () => {
+    const willShow = onboardingMoreFields.hidden;
+    onboardingMoreFields.hidden = !willShow;
+    onboardingMoreToggle.setAttribute("aria-expanded", String(willShow));
+    onboardingMoreToggle.textContent = willShow
+        ? "− Ocultar detalhes"
+        : "+ Adicionar mais detalhes (opcional)";
+});
 
 function saveOnboardingData() {
     const name = document.getElementById("onboardingName").value.trim();
@@ -993,21 +1037,11 @@ function saveOnboardingData() {
         }
     }
 
-    // Adicionar competências
-    const collectedSkills = collectOnboardingSkills();
-    if (collectedSkills.length) {
-        const skills = loadEntries(STORAGE_KEYS.skills);
-        collectedSkills.forEach(skill => {
-            const alreadyExists = skills.some(s => s.name.toLowerCase() === skill.name.toLowerCase());
-            if (!alreadyExists) skills.push(skill);
-        });
-        saveEntries(STORAGE_KEYS.skills, skills);
-    }
-
     // Marcar onboarding como concluído
     localStorage.setItem(ONBOARDING_FLAG, "true");
 }
 
+// Fecha o onboarding e atualiza a app com os dados guardados.
 function closeOnboarding() {
     saveOnboardingData();
     onboardingDialog.close();
@@ -1020,43 +1054,33 @@ function closeOnboarding() {
     updateDashboard();
 }
 
-onboardingNext.addEventListener("click", () => {
-    if (!validateOnboardingStep(currentOnboardingStep)) {
-        alert("Por favor, preenche o campo obrigatório antes de continuar.");
+// "Criar o meu plano": exige nome e objetivo, fecha e gera o primeiro plano.
+function finishOnboarding() {
+    const name = document.getElementById("onboardingName").value.trim();
+    const goal = document.getElementById("onboardingGoal").value.trim();
+
+    if (!name || !goal) {
+        setAiStatus(onboardingStatus, "error", "Precisamos do teu nome e de um objetivo para criar o plano.");
+        (name ? document.getElementById("onboardingGoal") : document.getElementById("onboardingName")).focus();
         return;
     }
-    if (currentOnboardingStep < TOTAL_ONBOARDING_STEPS) {
-        showOnboardingStep(currentOnboardingStep + 1);
-    }
-});
 
-onboardingBack.addEventListener("click", () => {
-    if (currentOnboardingStep > 1) {
-        showOnboardingStep(currentOnboardingStep - 1);
-    }
-});
+    closeOnboarding();
+    // Valor imediato: mostra o dashboard e gera o primeiro plano com IA.
+    showPage("dashboard");
+    requestPlan({ button: null, statusElement: actionsStatus });
+}
 
-onboardingFinish.addEventListener("click", closeOnboarding);
-onboardingSkip.addEventListener("click", closeOnboarding);
+onboardingFinish.addEventListener("click", finishOnboarding);
+onboardingExplore.addEventListener("click", closeOnboarding);
+onboardingForm.addEventListener("submit", event => {
+    event.preventDefault();
+    finishOnboarding();
+});
 
 // Impedir fecho do dialog com ESC ou clique no backdrop durante o onboarding
 onboardingDialog.addEventListener("cancel", event => {
     event.preventDefault();
-});
-
-onboardingAddSkill.addEventListener("click", () => {
-    const field = document.createElement("div");
-    field.className = "onboarding-skill-field";
-    field.innerHTML = `
-        <input type="text" class="ob-skill-name" placeholder="Competência (ex.: Figma)">
-        <select class="ob-skill-level">
-            <option value="">Nível</option>
-            <option value="Iniciante">Iniciante</option>
-            <option value="Intermédio">Intermédio</option>
-            <option value="Avançado">Avançado</option>
-        </select>
-    `;
-    onboardingSkillRow.append(field);
 });
 
 // Inicializar onboarding na primeira visita
@@ -1071,7 +1095,6 @@ function initOnboarding() {
             }
         } catch (e) { /* ignora */ }
 
-        showOnboardingStep(1);
         onboardingDialog.showModal();
     }
 }
@@ -1079,7 +1102,6 @@ function initOnboarding() {
 // Expor função para reabrir onboarding (útil para testes)
 window.resetOnboarding = function () {
     localStorage.removeItem(ONBOARDING_FLAG);
-    showOnboardingStep(1);
     onboardingDialog.showModal();
 };
 
