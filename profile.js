@@ -939,54 +939,62 @@
     }
 
     function printCv() {
-        const printWindow = window.open("", "_blank");
-        if (!printWindow) {
-            setStatus(exportStatus, "Permite janelas de pop-up para abrir a pré-visualização de impressão.");
-            return;
-        }
-        printWindow.opener = null;
-        const printDocument = printWindow.document;
-        printDocument.open();
-        printDocument.write("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head><body></body></html>");
-        printDocument.close();
-        printDocument.documentElement.lang = currentLanguage() === "en" ? "en" : "pt-PT";
-        printDocument.title = `${profile.fullName || "CV"} - CareerOS`;
+        setStatus(exportStatus, "");
 
-        const style = printDocument.createElement("style");
-        style.textContent = `
-            * { box-sizing: border-box; }
-            html, body { margin: 0; padding: 0; color: #20242B; font-family: Arial, Helvetica, sans-serif; }
-            .cv-document { max-width: none; min-height: 0; margin: 0; padding: 15mm 17mm; background: #fff; font-size: 10.5pt; line-height: 1.42; }
-            .cv-document-header { position: relative; margin-bottom: 16pt; }
-            .cv-document-header h1 { margin: 0; font-size: 23pt; line-height: 1.2; }
-            .cv-document-title { margin: 4pt 0 0; color: #333; font-size: 12pt; font-weight: bold; }
-            .cv-document-contact { margin-top: 7pt; color: #333; font-size: 9pt; overflow-wrap: anywhere; }
-            .cv-document-photo { float: right; width: 56pt; height: 56pt; margin: 0 0 8pt 12pt; border-radius: 50%; object-fit: cover; }
-            .cv-document-section { margin-top: 13pt; }
-            .cv-document-section h2 { margin: 0 0 5pt; padding-bottom: 3pt; border-bottom: 1px solid #999; font-size: 11pt; letter-spacing: .04em; text-transform: uppercase; }
-            .template-modern .cv-document-header { padding-top: 9pt; border-top: 4pt solid #7865E8; }
-            .template-modern .cv-document-section h2 { color: #5140B7; border-color: #B9B2E7; }
-            .template-classic .cv-document-header { padding-bottom: 10pt; border-bottom: 1px solid #555; }
-            .cv-document-entry { margin-top: 7pt; break-inside: avoid; }
-            .cv-document-entry h3 { margin: 0; font-size: 10.5pt; }
-            .cv-document-meta { margin: 1pt 0 0; color: #444; font-size: 9pt; }
-            .cv-document-entry p { margin: 3pt 0 0; white-space: pre-line; }
-            .cv-document-entry ul { margin: 3pt 0 0 17pt; padding: 0; }
-            .cv-document-empty { font-size: 10pt; }
-            @page { size: A4; margin: 0; }
-            @media screen { body { background: #eee; } .cv-document { width: 210mm; min-height: 297mm; margin: 18px auto; box-shadow: 0 2px 14px rgba(0,0,0,.16); } }
-        `;
-        printDocument.head.append(style);
-        printDocument.body.append(buildCvDocument(
-            printDocument,
+        const printRoot = document.createElement("div");
+        printRoot.id = "cvPrintRoot";
+        printRoot.append(buildCvDocument(
+            document,
             currentTemplate(),
             currentLanguage(),
             selectedCvSections(),
             document.getElementById("cvIncludePhoto").checked
         ));
-        setStatus(exportStatus, "");
-        printWindow.focus();
-        window.setTimeout(() => printWindow.print(), 250);
+
+        const printStyle = document.createElement("style");
+        printStyle.textContent = `
+            #cvPrintRoot { display: none; }
+            @media print {
+                body * { visibility: hidden !important; }
+                #cvPrintRoot, #cvPrintRoot * { visibility: visible !important; }
+                #cvPrintRoot { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+                .cv-document { max-width: none; min-height: 0; margin: 0; padding: 15mm 17mm; background: #fff; color: #20242B; font: 10.5pt/1.42 Arial, Helvetica, sans-serif; box-shadow: none !important; }
+                .cv-document-header { position: relative; margin-bottom: 16pt; }
+                .cv-document-header h1 { margin: 0; font-size: 23pt; line-height: 1.2; }
+                .cv-document-title { margin: 4pt 0 0; color: #333; font-size: 12pt; font-weight: bold; }
+                .cv-document-contact { margin-top: 7pt; color: #333; font-size: 9pt; overflow-wrap: anywhere; }
+                .cv-document-photo { float: right; width: 56pt; height: 56pt; margin: 0 0 8pt 12pt; border-radius: 50%; object-fit: cover; }
+                .cv-document-section { margin-top: 13pt; }
+                .cv-document-section h2 { margin: 0 0 5pt; padding-bottom: 3pt; border-bottom: 1px solid #999; font-size: 11pt; letter-spacing: .04em; text-transform: uppercase; }
+                .template-modern .cv-document-header { padding-top: 9pt; border-top: 4pt solid #7865E8; }
+                .template-modern .cv-document-section h2 { color: #5140B7; border-color: #B9B2E7; }
+                .template-classic .cv-document-header { padding-bottom: 10pt; border-bottom: 1px solid #555; }
+                .cv-document-entry { margin-top: 7pt; break-inside: avoid; }
+                .cv-document-entry h3 { margin: 0; font-size: 10.5pt; }
+                .cv-document-meta { margin: 1pt 0 0; color: #444; font-size: 9pt; }
+                .cv-document-entry p { margin: 3pt 0 0; white-space: pre-line; }
+                .cv-document-entry ul { margin: 3pt 0 0 17pt; padding: 0; }
+                .cv-document-empty { font-size: 10pt; }
+                @page { size: A4; margin: 0; }
+            }
+        `;
+
+        document.head.append(printStyle);
+        document.body.append(printRoot);
+
+        const cleanup = () => {
+            printRoot.remove();
+            printStyle.remove();
+            window.removeEventListener("afterprint", cleanup);
+        };
+        window.addEventListener("afterprint", cleanup);
+
+        // Fallback para navegadores que não disparam afterprint.
+        window.setTimeout(() => {
+            if (document.body.contains(printRoot)) cleanup();
+        }, 60000);
+
+        window.print();
     }
 
     document.getElementById("editProfileButton").addEventListener("click", openDetailsDialog);
@@ -1118,6 +1126,25 @@
             renderProfile();
         }
     });
+
+    // Permite que a aba Formação registe uma formação como concluída
+    // e a adicione automaticamente às certificações do CV.
+    window.addProfileCertification = function (training) {
+        if (!training || !training.title) return false;
+        const entry = {
+            name: training.title,
+            provider: training.provider || "",
+            completionDate: new Date().toISOString().slice(0, 7),
+            url: safeExternalUrl(training.url) || ""
+        };
+        profile.certifications.push(entry);
+        if (!persistProfile()) {
+            profile.certifications.pop();
+            return false;
+        }
+        renderProfile();
+        return true;
+    };
 
     renderProfile();
 })();
