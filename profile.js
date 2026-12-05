@@ -445,7 +445,11 @@
         skills.forEach(skill => {
             const item = makeText("div", "profile-competency");
             item.append(makeText("strong", "", skill.name || "Competência"));
-            item.append(makeText("span", "", [skill.area, skill.level || "Por avaliar"].filter(Boolean).join(" · ")));
+            const details = [skill.area, skill.level || "Por avaliar"];
+            if (Array.isArray(skill.practiceEvidenceIds) && skill.practiceEvidenceIds.length) {
+                details.push("Prática concluída");
+            }
+            item.append(makeText("span", "", details.filter(Boolean).join(" · ")));
             const category = document.createElement("select");
             category.setAttribute("aria-label", `Categoria de ${skill.name || "competência"}`);
             category.dataset.skillCategory = profileSkillKey(skill);

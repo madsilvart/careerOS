@@ -154,7 +154,10 @@ function handleActionCheckboxChange(event) {
     if (!action) return;
 
     action.completed = event.target.checked;
+    syncPlanSkillEvidence(action, action.completed);
     saveEntries(STORAGE_KEYS.actions, actions);
+    renderSavedActions();
+    renderSkills();
     updateProgress();
     updateDashboard();
 }
@@ -189,6 +192,37 @@ let activeAssessment = null;
 
 function saveEntries(key, entries) {
     localStorage.setItem(key, JSON.stringify(entries));
+}
+
+function syncPlanSkillEvidence(action, completed) {
+    const skillName = String(action.skillName || "").trim();
+    if (!skillName) return;
+
+    const normalizedName = skillName.toLocaleLowerCase();
+    let skill = skills.find(entry => String(entry.name || "").trim().toLocaleLowerCase() === normalizedName);
+
+    if (!skill && completed) {
+        skill = {
+            id: `plan-skill-${action.id}`,
+            name: skillName,
+            area: "",
+            level: "Por avaliar",
+            manuallySet: false,
+            practiceEvidenceIds: []
+        };
+        skills.push(skill);
+    }
+    if (!skill) return;
+
+    const evidenceIds = Array.isArray(skill.practiceEvidenceIds)
+        ? skill.practiceEvidenceIds.map(String)
+        : [];
+    const actionId = String(action.id);
+    skill.practiceEvidenceIds = completed
+        ? [...new Set([...evidenceIds, actionId])]
+        : evidenceIds.filter(id => id !== actionId);
+
+    saveEntries(STORAGE_KEYS.skills, skills);
 }
 
 function createEntryText(tag, className, value) {
@@ -228,6 +262,9 @@ function renderSkills() {
         const levelClass = level === "Avançado" ? "completed" : "progress";
         const actions = createEntryText("div", "entry-actions");
         actions.append(createEntryText("span", `status-pill ${levelClass}`, `Nível: ${level}`));
+        if (Array.isArray(skill.practiceEvidenceIds) && skill.practiceEvidenceIds.length) {
+            actions.append(createEntryText("span", "status-pill completed", "Prática concluída"));
+        }
         if (Number.isFinite(skill.score) && Number.isFinite(skill.total)) {
             main.append(createEntryText("p", "skill-feedback", `Resultado: ${skill.score}/${skill.total} respostas certas`));
         }
@@ -291,6 +328,9 @@ function renderObjectives() {
 }
 
 function isAcquiredSkill(skill) {
+    if (Array.isArray(skill.practiceEvidenceIds) && skill.practiceEvidenceIds.length) {
+        return true;
+    }
     if (skill.level) {
         return skill.level === "Intermédio" || skill.level === "Avançado";
     }
@@ -781,16 +821,43 @@ function toItems(value) {
 const suggestActionsButton = document.getElementById("suggestActionsButton");
 const actionsStatus = document.getElementById("actionsStatus");
 
-function createActionElement(action) {
-    const item = createEntryText("label", "action-item");
+function createActionElement(action, showLearningDetails = false, index = 0) {
+    const item = createEntryText("div", "action-item");
+    if (showLearningDetails) item.classList.add("plan-action-item");
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "action-check";
     checkbox.dataset.actionId = action.id;
     checkbox.checked = Boolean(action.completed);
+    checkbox.setAttribute("aria-label", `${action.completed ? "Concluída" : "Concluir"}: ${action.title}`);
     const info = createEntryText("div", "action-info");
+    if (showLearningDetails) {
+        info.append(createEntryText("span", "status-pill progress", `Fase ${index + 1}`));
+    }
     info.append(createEntryText("strong", "action-title", action.title));
     if (action.detail) info.append(createEntryText("p", "", action.detail));
+
+    if (action.skillName) {
+        info.append(createEntryText("span", "plan-skill-tag", `Competência: ${action.skillName}`));
+    }
+    if (showLearningDetails && action.estimatedTime) {
+        info.append(createEntryText("span", "plan-time-tag", `Duração estimada: ${action.estimatedTime}`));
+    }
+
+    if (showLearningDetails && action.learningType === "exercise") {
+        const learning = createEntryText("div", "plan-learning-content");
+        learning.append(createEntryText("strong", "", "Exercício prático"));
+        if (action.exercise) learning.append(createEntryText("p", "", action.exercise));
+        if (action.deliverable) {
+            learning.append(createEntryText("p", "plan-deliverable", `Para concluir: ${action.deliverable}`));
+        }
+        info.append(learning);
+    }
+
+    if (showLearningDetails && action.learningType === "course") {
+        appendCourseSearch(info, action);
+    }
+
     const removeBtn = createActionButton("Remover", "small-action delete", event => {
         event.preventDefault();
         event.stopPropagation();
@@ -800,6 +867,118 @@ function createActionElement(action) {
     });
     item.append(checkbox, info, createEntryText("span", "action-icon", "✦"), removeBtn);
     return item;
+}
+
+function appendCourseSearch(container, action) {
+    const section = createEntryText("div", "plan-learning-content");
+    section.append(createEntryText("strong", "", "Formação relacionada"));
+
+    const results = Array.isArray(action.courseResults) ? action.courseResults : [];
+    const selected = results.find(course => course.url === action.selectedCourseUrl);
+    if (selected) {
+        section.append(createEntryText("p", "plan-deliverable", `Curso escolhido: ${selected.title} · ${selected.provider}`));
+    }
+
+    const status = createEntryText("p", "ai-status");
+    status.hidden = true;
+    status.setAttribute("aria-live", "polite");
+    section.append(status);
+
+    const searchButton = createActionButton(
+        results.length ? "Atualizar cursos encontrados" : "Encontrar cursos para esta competência",
+        "small-action",
+        () => findCoursesForPlanAction(action, searchButton, status)
+    );
+    section.append(searchButton);
+
+    if (action.courseSearchCompleted && !results.length && !status.textContent) {
+        section.append(createEntryText("p", "plan-deliverable", "Não encontrei cursos verificáveis para esta competência. Podes tentar novamente."));
+    }
+
+    if (results.length) {
+        const list = createEntryText("div", "training-results plan-training-results");
+        results.forEach(course => {
+            const card = createEntryText("article", "training-card");
+            card.append(createEntryText("h4", "", course.title));
+            card.append(createEntryText("p", "training-provider", course.provider));
+            if (course.description) card.append(createEntryText("p", "training-detail", course.description));
+
+            const tags = createEntryText("div", "training-tags");
+            [course.format, course.cost, course.duration, course.availability].filter(Boolean).forEach(value => {
+                tags.append(createEntryText("span", "training-tag", value));
+            });
+            if (tags.childElementCount) card.append(tags);
+            if (course.objectiveMatch) {
+                card.append(createEntryText("p", "training-match", course.objectiveMatch));
+            }
+
+            const linkUrl = safeExternalUrl(course.url);
+            if (linkUrl) {
+                const link = createEntryText("a", "training-link", "Ver curso ↗");
+                link.href = linkUrl;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                card.append(link);
+            }
+
+            const chooseButton = createActionButton(
+                action.selectedCourseUrl === course.url ? "Curso escolhido" : "Escolher este curso",
+                "small-action",
+                () => {
+                    action.selectedCourseUrl = course.url;
+                    saveEntries(STORAGE_KEYS.actions, actions);
+                    renderSavedActions();
+                }
+            );
+            chooseButton.disabled = action.selectedCourseUrl === course.url;
+            card.append(chooseButton);
+            list.append(card);
+        });
+        section.append(list);
+    }
+
+    container.append(section);
+}
+
+async function findCoursesForPlanAction(action, button, statusElement) {
+    button.disabled = true;
+    setAiStatus(statusElement, "loading", "A pesquisar cursos reais para esta competência…");
+
+    try {
+        const response = await fetch("/.netlify/functions/trainings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                careerGoal: getMainGoal(),
+                objectives: [{ name: action.skillName || action.title, description: action.detail || "" }],
+                skills: skills.map(skill => ({ name: skill.name, level: skill.level || "Por avaliar" }))
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Não foi possível pesquisar cursos. Tenta novamente.");
+        }
+
+        action.courseResults = Array.isArray(data.trainings)
+            ? data.trainings.slice(0, 3).map(course => ({
+                title: String(course.title || "").trim(),
+                provider: String(course.provider || "").trim(),
+                description: String(course.description || "").trim(),
+                objectiveMatch: String(course.objectiveMatch || "").trim(),
+                format: String(course.format || "").trim(),
+                cost: String(course.cost || "").trim(),
+                duration: String(course.duration || "").trim(),
+                availability: String(course.availability || "").trim(),
+                url: safeExternalUrl(course.url)
+            })).filter(course => course.title && course.provider && course.url)
+            : [];
+        action.courseSearchCompleted = true;
+        saveEntries(STORAGE_KEYS.actions, actions);
+        renderSavedActions();
+    } catch (error) {
+        setAiStatus(statusElement, "error", error.message || "Não foi possível pesquisar cursos. Tenta novamente.");
+        button.disabled = false;
+    }
 }
 
 function renderSavedActions() {
@@ -812,7 +991,7 @@ function renderSavedActions() {
         container.replaceChildren();
 
         if (actions.length) {
-            container.append(...actions.map(createActionElement));
+            container.append(...actions.map((action, index) => createActionElement(action, container === planList, index)));
             return;
         }
 
@@ -921,14 +1100,32 @@ function requestPlan({ button, statusElement }) {
 
 ${buildProfileContext()}
 
-Cria um plano de desenvolvimento com 4 a 6 passos ordenados que levem o utilizador do estado atual até ao objetivo profissional. Cada passo deve ter um nome curto e a descrição do que fazer.
+Cria um plano de desenvolvimento com 4 a 6 fases progressivas que levem o utilizador do estado atual até ao objetivo profissional. Cada fase deve estar ligada a uma competência concreta (existente no perfil ou necessária para o objetivo) e ser realizável.
+
+Escolhe para cada fase uma modalidade. O valor de "learningType" tem de ser exatamente "exercise" ou "course":
+- "exercise": cria um exercício prático original, com instruções específicas e um resultado observável para a pessoa produzir.
+- "course": indica a competência a aprender através de um curso. Não inventes nomes, fornecedores nem URLs de cursos; a aplicação vai pesquisar opções reais depois.
+Prefere exercícios práticos quando forem uma forma credível de desenvolver a competência. Inclui uma estimativa realista de tempo.
 
 Responde apenas com JSON neste formato:
-{"steps":[{"title":"nome do passo","detail":"o que fazer neste passo"}]}`
+{"steps":[{"title":"nome da fase","detail":"objetivo desta fase","skillName":"competência desenvolvida","learningType":"exercise ou course","exercise":"instruções do exercício ou string vazia para course","deliverable":"resultado verificável ou string vazia para course","estimatedTime":"tempo estimado"}]}`
             }
         ],
         onSuccess: data => {
-            const steps = toItems(data.steps).slice(0, 6);
+            const steps = Array.isArray(data.steps)
+                ? data.steps
+                    .map(step => ({
+                        title: String(step?.title || "").trim(),
+                        detail: String(step?.detail || "").trim(),
+                        skillName: String(step?.skillName || "").trim(),
+                        learningType: step?.learningType === "course" ? "course" : "exercise",
+                        exercise: String(step?.exercise || "").trim(),
+                        deliverable: String(step?.deliverable || "").trim(),
+                        estimatedTime: String(step?.estimatedTime || "").trim()
+                    }))
+                    .filter(step => step.title && step.skillName)
+                    .slice(0, 6)
+                : [];
 
             if (!steps.length) {
                 throw new Error("A IA não devolveu passos para o plano. Tenta novamente.");
@@ -936,8 +1133,7 @@ Responde apenas com JSON neste formato:
 
             actions = steps.map((step, index) => ({
                 id: `${Date.now()}-${index}`,
-                title: step.title,
-                detail: step.detail,
+                ...step,
                 completed: false
             }));
             saveEntries(STORAGE_KEYS.actions, actions);
