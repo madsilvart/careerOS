@@ -344,15 +344,9 @@ function updateDashboard() {
     const heroLabel = document.querySelector(".hero-label");
 
     if (!actions.length) {
-        const emptyMessage = activeObjectives.length
-            ? "Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos."
-            : "Adiciona um objetivo para criares ações relevantes.";
-        const emptyState = actionList.querySelector(".empty-state");
-        if (emptyState) {
-            emptyState.textContent = emptyMessage;
-        } else {
-            actionList.replaceChildren(createEntryText("p", "empty-state", emptyMessage));
-        }
+        // Atualiza apenas a mensagem, para não apagar o botão do estado vazio.
+        const emptyMessage = document.getElementById("actionListEmptyMessage");
+        if (emptyMessage) emptyMessage.textContent = dashboardActionsMessage();
     }
 
     document.getElementById("activeObjectiveStat").textContent = activeObjectives.length;
@@ -838,14 +832,17 @@ function createActionElement(action) {
     return item;
 }
 
-function appendCourseSearch(container, action) {
+// Recursos de aprendizagem de uma fase: cursos, vídeos e formações.
+const RESOURCE_LABELS = { curso: "Curso", video: "Vídeo", formacao: "Formação" };
+
+function appendLearningResources(container, action) {
     const section = createEntryText("div", "plan-learning-content");
-    section.append(createEntryText("strong", "", "Formação relacionada"));
+    section.append(createEntryText("strong", "", "Recursos para esta competência"));
 
     const results = Array.isArray(action.courseResults) ? action.courseResults : [];
-    const selected = results.find(course => course.url === action.selectedCourseUrl);
+    const selected = results.find(resource => resource.url === action.selectedCourseUrl);
     if (selected) {
-        section.append(createEntryText("p", "plan-deliverable", `Curso escolhido: ${selected.title} · ${selected.provider}`));
+        section.append(createEntryText("p", "plan-deliverable", `Escolhido: ${selected.title}`));
     }
 
     const status = createEntryText("p", "ai-status");
@@ -854,54 +851,51 @@ function appendCourseSearch(container, action) {
     section.append(status);
 
     const searchButton = createActionButton(
-        results.length ? "Atualizar cursos encontrados" : "Encontrar cursos para esta competência",
+        results.length ? "Procurar novamente" : "Procurar cursos, vídeos e formações",
         "small-action",
-        () => findCoursesForPlanAction(action, searchButton, status)
+        () => findLearningResources(action, searchButton, status)
     );
     section.append(searchButton);
 
     if (action.courseSearchCompleted && !results.length && !status.textContent) {
-        section.append(createEntryText("p", "plan-deliverable", "Não encontrei cursos verificáveis para esta competência. Podes tentar novamente."));
+        section.append(createEntryText("p", "plan-deliverable", "Não encontrei recursos verificáveis para esta competência. Podes tentar novamente."));
     }
 
     if (results.length) {
-        const list = createEntryText("div", "training-results plan-training-results");
-        results.forEach(course => {
-            const card = createEntryText("article", "training-card");
-            card.append(createEntryText("h4", "", course.title));
-            card.append(createEntryText("p", "training-provider", course.provider));
-            if (course.description) card.append(createEntryText("p", "training-detail", course.description));
+        const list = createEntryText("div", "resource-list");
+        results.forEach(resource => {
+            const item = createEntryText("article", "resource-item");
+            item.append(createEntryText("span", `resource-type ${resource.type}`, RESOURCE_LABELS[resource.type] || "Recurso"));
 
-            const tags = createEntryText("div", "training-tags");
-            [course.format, course.cost, course.duration, course.availability].filter(Boolean).forEach(value => {
-                tags.append(createEntryText("span", "training-tag", value));
-            });
-            if (tags.childElementCount) card.append(tags);
-            if (course.objectiveMatch) {
-                card.append(createEntryText("p", "training-match", course.objectiveMatch));
-            }
-
-            const linkUrl = safeExternalUrl(course.url);
+            const info = createEntryText("div", "resource-info");
+            const linkUrl = safeExternalUrl(resource.url);
             if (linkUrl) {
-                const link = createEntryText("a", "training-link", "Ver curso ↗");
+                const link = createEntryText("a", "resource-title", `${resource.title} ↗`);
                 link.href = linkUrl;
                 link.target = "_blank";
                 link.rel = "noopener noreferrer";
-                card.append(link);
+                if (resource.description) link.title = resource.description;
+                info.append(link);
+            } else {
+                info.append(createEntryText("strong", "resource-title", resource.title));
             }
+            const meta = [resource.provider, resource.duration, resource.cost].filter(Boolean).join(" · ");
+            if (meta) info.append(createEntryText("p", "resource-meta", meta));
+            item.append(info);
 
+            const isSelected = action.selectedCourseUrl === resource.url;
             const chooseButton = createActionButton(
-                action.selectedCourseUrl === course.url ? "Curso escolhido" : "Escolher este curso",
+                isSelected ? "Escolhido" : "Escolher",
                 "small-action",
                 () => {
-                    action.selectedCourseUrl = course.url;
+                    action.selectedCourseUrl = resource.url;
                     saveEntries(STORAGE_KEYS.actions, actions);
                     refreshPlanActionView(action);
                 }
             );
-            chooseButton.disabled = action.selectedCourseUrl === course.url;
-            card.append(chooseButton);
-            list.append(card);
+            chooseButton.disabled = isSelected;
+            item.append(chooseButton);
+            list.append(item);
         });
         section.append(list);
     }
@@ -909,9 +903,9 @@ function appendCourseSearch(container, action) {
     container.append(section);
 }
 
-async function findCoursesForPlanAction(action, button, statusElement) {
+async function findLearningResources(action, button, statusElement) {
     button.disabled = true;
-    setAiStatus(statusElement, "loading", "A pesquisar cursos reais para esta competência…");
+    setAiStatus(statusElement, "loading", "A procurar cursos, vídeos e formações reais…");
 
     try {
         const response = await fetch("/.netlify/functions/trainings", {
@@ -925,44 +919,48 @@ async function findCoursesForPlanAction(action, button, statusElement) {
         });
         const data = await response.json();
         if (!response.ok) {
-            throw new Error(data.error || "Não foi possível pesquisar cursos. Tenta novamente.");
+            throw new Error(data.error || "Não foi possível pesquisar recursos. Tenta novamente.");
         }
 
         action.courseResults = Array.isArray(data.trainings)
-            ? data.trainings.slice(0, 3).map(course => ({
-                title: String(course.title || "").trim(),
-                provider: String(course.provider || "").trim(),
-                description: String(course.description || "").trim(),
-                objectiveMatch: String(course.objectiveMatch || "").trim(),
-                format: String(course.format || "").trim(),
-                cost: String(course.cost || "").trim(),
-                duration: String(course.duration || "").trim(),
-                availability: String(course.availability || "").trim(),
-                url: safeExternalUrl(course.url)
-            })).filter(course => course.title && course.provider && course.url)
+            ? data.trainings.slice(0, 5).map(resource => ({
+                type: RESOURCE_LABELS[resource.type] ? resource.type : "curso",
+                title: String(resource.title || "").trim(),
+                provider: String(resource.provider || "").trim(),
+                description: String(resource.description || "").trim(),
+                duration: String(resource.duration || "").trim(),
+                cost: String(resource.cost || "").trim(),
+                url: safeExternalUrl(resource.url)
+            })).filter(resource => resource.title && resource.provider && resource.url)
             : [];
         action.courseSearchCompleted = true;
         saveEntries(STORAGE_KEYS.actions, actions);
         refreshPlanActionView(action);
     } catch (error) {
-        setAiStatus(statusElement, "error", error.message || "Não foi possível pesquisar cursos. Tenta novamente.");
+        setAiStatus(statusElement, "error", error.message || "Não foi possível pesquisar recursos. Tenta novamente.");
         button.disabled = false;
     }
 }
 
-function renderSavedActions() {
-    const hasActiveObjective = objectives.some(objective => !objective.completed);
-    const message = hasActiveObjective
+// O dashboard mostra apenas as próximas ações, para não crescer sem limite.
+const DASHBOARD_ACTION_LIMIT = 3;
+
+function dashboardActionsMessage() {
+    return objectives.some(objective => !objective.completed)
         ? "Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos."
         : "Adiciona um objetivo para criares ações relevantes.";
+}
+
+function renderSavedActions() {
+    const hasActiveObjective = objectives.some(objective => !objective.completed);
 
     actionList.replaceChildren();
 
-    if (actions.length) {
-        actionList.append(...actions.map(createActionElement));
-    } else {
+    if (!actions.length) {
         const empty = createEntryText("div", "empty-state");
-        empty.append(createEntryText("p", "", message));
+        const message = createEntryText("p", "", dashboardActionsMessage());
+        message.id = "actionListEmptyMessage";
+        empty.append(message);
 
         // No dashboard, o estado vazio ganha um botão que executa o próximo passo.
         if (hasActiveObjective) {
@@ -972,6 +970,23 @@ function renderSavedActions() {
         }
 
         actionList.append(empty);
+    } else {
+        const pending = actions.filter(action => !action.completed);
+
+        if (!pending.length) {
+            actionList.append(createEntryText("p", "empty-state", "Concluíste todas as ações do plano. Gera novas sugestões para continuares."));
+        } else {
+            actionList.append(...pending.slice(0, DASHBOARD_ACTION_LIMIT).map(createActionElement));
+
+            const remaining = pending.length - DASHBOARD_ACTION_LIMIT;
+            if (remaining > 0) {
+                actionList.append(createActionButton(
+                    `Ver as outras ${remaining} no plano →`,
+                    "text-button dashboard-more",
+                    () => showPage("plano")
+                ));
+            }
+        }
     }
 
     renderPlanSteps();
@@ -1167,7 +1182,7 @@ function renderPlanStepDialog(action) {
 
     planStepBody.replaceChildren();
     if (action.learningType === "course") {
-        appendCourseSearch(planStepBody, action);
+        appendLearningResources(planStepBody, action);
     } else {
         appendExercise(planStepBody, action);
     }

@@ -603,12 +603,26 @@
         .plan-learning-content > strong { color: var(--text); font-size: 13px; }
         .plan-deliverable { color: var(--lime) !important; }
         .plan-learning-content .ai-status { margin: 0; }
-        .plan-training-results { margin-top: 4px; }
-        .plan-training-results .training-card { display: grid; gap: 7px; }
 
         .action-icon {
             color: var(--purple);
             font-size: 18px;
+        }
+
+        /* No dashboard, o detalhe fica numa só linha para não alongar o cartão. */
+
+        .action-info p {
+            display: -webkit-box;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 1;
+        }
+
+        .dashboard-more {
+            align-self: flex-start;
+            color: var(--lime);
+            font-size: 12px;
+            padding: 4px 2px;
         }
 
         /* =========================================
@@ -950,98 +964,68 @@
             line-height: 1.6;
         }
 
-        .training-objectives {
+        .resource-list {
             display: grid;
             gap: 8px;
-            margin: 12px 0 18px;
-            padding-left: 20px;
         }
 
-        .training-objectives li {
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        .training-results {
-            display: grid;
-            gap: 14px;
-        }
-
-        .training-card {
-            padding: 18px;
+        .resource-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 13px;
             border: 1px solid var(--border);
-            border-radius: 14px;
+            border-radius: 11px;
             background: var(--surface-2);
         }
 
-        .training-card h4 {
-            margin-bottom: 5px;
-            font-size: 16px;
-            color: var(--text);
-        }
-
-        .training-provider,
-        .training-detail {
-            color: var(--muted);
-            font-size: 13px;
-            line-height: 1.55;
-        }
-
-        .training-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin: 12px 0;
-        }
-
-        .training-tag {
-            padding: 5px 9px;
+        .resource-type {
+            flex-shrink: 0;
+            padding: 4px 9px;
             border-radius: 999px;
-            background: rgba(168, 230, 107, 0.12);
+            background: rgba(120, 101, 232, 0.18);
+            color: #B9B2E7;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .resource-type.video {
+            background: rgba(255, 182, 110, 0.16);
+            color: var(--orange);
+        }
+
+        .resource-type.formacao {
+            background: rgba(168, 230, 107, 0.15);
             color: var(--lime);
-            font-size: 12px;
         }
 
-        .training-match {
-            margin-top: 10px;
-            font-size: 13px;
-            line-height: 1.55;
-            color: var(--text);
-        }
-
-        .training-link {
-            display: inline-block;
-            margin-top: 12px;
-            color: var(--lime);
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-
-        .training-source-list {
-            margin-top: 22px;
-            padding-top: 18px;
-            border-top: 1px solid var(--border);
-        }
-
-        .training-source-list h4 {
-            margin-bottom: 10px;
-            font-size: 14px;
-        }
-
-        .training-source-list ul {
+        .resource-info {
+            flex: 1;
+            min-width: 0;
             display: grid;
-            gap: 7px;
-            padding-left: 18px;
+            gap: 4px;
         }
 
-        .training-source-list li,
-        .training-source-list a {
+        .resource-title {
+            overflow: hidden;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .resource-title:hover {
+            color: var(--lime);
+        }
+
+        .resource-meta {
+            overflow: hidden;
             color: var(--muted);
             font-size: 12px;
-            line-height: 1.5;
-            overflow-wrap: anywhere;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .opportunity-card {
@@ -1437,7 +1421,7 @@
                         </button>
 
                         <div class="action-list" id="actionList">
-                            <p class="empty-state">Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos.</p>
+                            <p class="empty-state" id="actionListEmptyMessage">Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos.</p>
                         </div>
 
                     </article>
