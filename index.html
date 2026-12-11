@@ -572,14 +572,34 @@
             margin-top: 5px;
         }
 
-        .plan-action-item { align-items: flex-start; }
-        .plan-action-item .action-check,
-        .plan-action-item .action-icon,
-        .plan-action-item > .small-action { margin-top: 4px; }
-        .plan-skill-tag,
-        .plan-time-tag { display: inline-block; margin: 8px 8px 0 0; color: var(--lime); font-size: 11px; }
-        .plan-time-tag { color: var(--muted); }
-        .plan-learning-content { display: grid; gap: 8px; margin-top: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+        .plan-summary { display: grid; gap: 9px; margin-bottom: 16px; }
+        .plan-summary span { color: var(--muted); font-size: 13px; }
+        .plan-summary-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+        .plan-summary-bar { height: 100%; width: 0; border-radius: 999px; background: var(--lime); transition: width 0.3s; }
+
+        .plan-step-row { align-items: center; }
+        .plan-step-main { flex: 1; min-width: 0; display: grid; gap: 7px; }
+        .plan-step-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+        .plan-meta-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--lime); font-size: 11px; }
+        .plan-meta-chip.muted { color: var(--muted); }
+        .plan-all-done { padding: 20px; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); text-align: center; font-size: 14px; }
+
+        .plan-done-group { border: 1px solid var(--border); border-radius: 13px; padding: 4px 14px 14px; background: rgba(255, 255, 255, 0.02); }
+        .plan-done-group > summary { cursor: pointer; padding: 12px 2px; color: var(--muted); font-size: 13px; list-style: none; }
+        .plan-done-group > summary::-webkit-details-marker { display: none; }
+        .plan-done-group > summary::before { content: "▸ "; }
+        .plan-done-group[open] > summary::before { content: "▾ "; }
+        .plan-done-group > .plan-step-row { margin-top: 8px; }
+
+        .plan-step-dialog { width: min(620px, calc(100% - 28px)); }
+        .plan-step-dialog #planStepBadge { margin-bottom: 10px; }
+        .plan-step-dialog #planStepTitle { font-size: 21px; }
+        .plan-step-detail { color: var(--muted); line-height: 1.6; }
+        .plan-step-actions { justify-content: space-between; }
+        .entry-button.is-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+        .entry-button.is-secondary:hover { background: var(--surface-hover); }
+
+        .plan-learning-content { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
         .plan-learning-content > strong { color: var(--text); font-size: 13px; }
         .plan-deliverable { color: var(--lime) !important; }
         .plan-learning-content .ai-status { margin: 0; }
@@ -1658,6 +1678,10 @@
                             </button>
                         </div>
                         <p class="ai-status" id="planStatus" hidden></p>
+                        <div class="plan-summary" id="planSummary" hidden>
+                            <span id="planSummaryText"></span>
+                            <div class="plan-summary-track"><div class="plan-summary-bar" id="planSummaryBar"></div></div>
+                        </div>
                         <div class="entry-list" id="planList">
                             <p class="empty-state">Ainda não há um plano. Gera um plano a partir do teu objetivo e das competências que registaste.</p>
                         </div>
@@ -1851,6 +1875,25 @@
             <div class="profile-dialog-actions">
                 <button class="small-action" type="button" data-dialog-close="cvExportDialog">Fechar pré-visualização</button>
                 <button class="entry-button" type="button" id="printCvButton">Imprimir / Guardar como PDF</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="profile-dialog plan-step-dialog" id="planStepDialog">
+        <div class="profile-dialog-form">
+            <div class="profile-dialog-heading">
+                <div>
+                    <span class="status-pill progress" id="planStepBadge">Fase</span>
+                    <h2 id="planStepTitle">Fase do plano</h2>
+                    <p id="planStepMeta"></p>
+                </div>
+                <button class="small-action" type="button" data-dialog-close="planStepDialog" aria-label="Fechar">Fechar</button>
+            </div>
+            <p class="plan-step-detail" id="planStepDetail"></p>
+            <div id="planStepBody"></div>
+            <div class="profile-dialog-actions plan-step-actions">
+                <button class="small-action" type="button" id="planStepRemove">Remover fase</button>
+                <button class="entry-button" type="button" id="planStepToggle">Marcar como concluída</button>
             </div>
         </div>
     </dialog>

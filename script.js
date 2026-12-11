@@ -153,13 +153,7 @@ function handleActionCheckboxChange(event) {
     const action = actions.find(item => item.id === event.target.dataset.actionId);
     if (!action) return;
 
-    action.completed = event.target.checked;
-    syncPlanSkillEvidence(action, action.completed);
-    saveEntries(STORAGE_KEYS.actions, actions);
-    renderSavedActions();
-    renderSkills();
-    updateProgress();
-    updateDashboard();
+    setActionCompleted(action, event.target.checked);
 }
 
 actionList.addEventListener("change", handleActionCheckboxChange);
@@ -821,9 +815,8 @@ function toItems(value) {
 const suggestActionsButton = document.getElementById("suggestActionsButton");
 const actionsStatus = document.getElementById("actionsStatus");
 
-function createActionElement(action, showLearningDetails = false, index = 0) {
+function createActionElement(action) {
     const item = createEntryText("div", "action-item");
-    if (showLearningDetails) item.classList.add("plan-action-item");
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "action-check";
@@ -831,32 +824,8 @@ function createActionElement(action, showLearningDetails = false, index = 0) {
     checkbox.checked = Boolean(action.completed);
     checkbox.setAttribute("aria-label", `${action.completed ? "Concluída" : "Concluir"}: ${action.title}`);
     const info = createEntryText("div", "action-info");
-    if (showLearningDetails) {
-        info.append(createEntryText("span", "status-pill progress", `Fase ${index + 1}`));
-    }
     info.append(createEntryText("strong", "action-title", action.title));
     if (action.detail) info.append(createEntryText("p", "", action.detail));
-
-    if (action.skillName) {
-        info.append(createEntryText("span", "plan-skill-tag", `Competência: ${action.skillName}`));
-    }
-    if (showLearningDetails && action.estimatedTime) {
-        info.append(createEntryText("span", "plan-time-tag", `Duração estimada: ${action.estimatedTime}`));
-    }
-
-    if (showLearningDetails && action.learningType === "exercise") {
-        const learning = createEntryText("div", "plan-learning-content");
-        learning.append(createEntryText("strong", "", "Exercício prático"));
-        if (action.exercise) learning.append(createEntryText("p", "", action.exercise));
-        if (action.deliverable) {
-            learning.append(createEntryText("p", "plan-deliverable", `Para concluir: ${action.deliverable}`));
-        }
-        info.append(learning);
-    }
-
-    if (showLearningDetails && action.learningType === "course") {
-        appendCourseSearch(info, action);
-    }
 
     const removeBtn = createActionButton("Remover", "small-action delete", event => {
         event.preventDefault();
@@ -927,7 +896,7 @@ function appendCourseSearch(container, action) {
                 () => {
                     action.selectedCourseUrl = course.url;
                     saveEntries(STORAGE_KEYS.actions, actions);
-                    renderSavedActions();
+                    refreshPlanActionView(action);
                 }
             );
             chooseButton.disabled = action.selectedCourseUrl === course.url;
@@ -974,7 +943,7 @@ async function findCoursesForPlanAction(action, button, statusElement) {
             : [];
         action.courseSearchCompleted = true;
         saveEntries(STORAGE_KEYS.actions, actions);
-        renderSavedActions();
+        refreshPlanActionView(action);
     } catch (error) {
         setAiStatus(statusElement, "error", error.message || "Não foi possível pesquisar cursos. Tenta novamente.");
         button.disabled = false;
@@ -987,27 +956,25 @@ function renderSavedActions() {
         ? "Ainda não há ações no plano. Gera sugestões a partir dos teus objetivos."
         : "Adiciona um objetivo para criares ações relevantes.";
 
-    [actionList, planList].forEach(container => {
-        container.replaceChildren();
+    actionList.replaceChildren();
 
-        if (actions.length) {
-            container.append(...actions.map((action, index) => createActionElement(action, container === planList, index)));
-            return;
-        }
-
+    if (actions.length) {
+        actionList.append(...actions.map(createActionElement));
+    } else {
         const empty = createEntryText("div", "empty-state");
         empty.append(createEntryText("p", "", message));
 
         // No dashboard, o estado vazio ganha um botão que executa o próximo passo.
-        if (container === actionList && hasActiveObjective) {
+        if (hasActiveObjective) {
             let cta;
             cta = createActionButton("✦ Gerar sugestões com IA", "entry-button", () => suggestActionsFromObjectives(cta));
             empty.append(cta);
         }
 
-        container.append(empty);
-    });
+        actionList.append(empty);
+    }
 
+    renderPlanSteps();
     updateProgress();
     updateDashboard();
 }
@@ -1069,16 +1036,178 @@ const planStatus = document.getElementById("planStatus");
 const planList = document.getElementById("planList");
 planList.addEventListener("change", handleActionCheckboxChange);
 
-function createPlanElement(index, title, detail) {
-    const item = createEntryText("div", "entry-item");
-    const main = createEntryText("div", "entry-main");
-    main.append(createEntryText("strong", "", title));
-    if (detail) main.append(createEntryText("p", "", detail));
-    const actions = createEntryText("div", "entry-actions");
-    actions.append(createEntryText("span", "status-pill progress", `Passo ${index + 1}`));
-    item.append(main, actions);
-    return item;
+// -----------------------------------------
+// Plano: lista compacta + detalhe numa janela
+// -----------------------------------------
+
+const planStepDialog = document.getElementById("planStepDialog");
+const planStepBadge = document.getElementById("planStepBadge");
+const planStepTitle = document.getElementById("planStepTitle");
+const planStepMeta = document.getElementById("planStepMeta");
+const planStepDetail = document.getElementById("planStepDetail");
+const planStepBody = document.getElementById("planStepBody");
+const planStepToggle = document.getElementById("planStepToggle");
+const planStepRemove = document.getElementById("planStepRemove");
+const planSummary = document.getElementById("planSummary");
+const planSummaryText = document.getElementById("planSummaryText");
+const planSummaryBar = document.getElementById("planSummaryBar");
+let activePlanStepId = null;
+
+function getPhaseNumber(action) {
+    const index = actions.findIndex(item => String(item.id) === String(action.id));
+    return index === -1 ? 1 : index + 1;
 }
+
+function setActionCompleted(action, completed) {
+    action.completed = completed;
+    syncPlanSkillEvidence(action, completed);
+    saveEntries(STORAGE_KEYS.actions, actions);
+    renderSavedActions();
+    renderSkills();
+    updateProgress();
+    updateDashboard();
+}
+
+// Redesenha a lista e, se a janela estiver aberta nesta fase, atualiza também
+// o seu conteúdo (cursos encontrados ou curso escolhido).
+function refreshPlanActionView(action) {
+    renderSavedActions();
+    if (planStepDialog.open && String(activePlanStepId) === String(action.id)) {
+        renderPlanStepDialog(action);
+    }
+}
+
+function createPlanStepRow(action) {
+    const row = createEntryText("div", "action-item plan-step-row");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "action-check";
+    checkbox.dataset.actionId = action.id;
+    checkbox.checked = Boolean(action.completed);
+    checkbox.setAttribute("aria-label", `${action.completed ? "Concluída" : "Concluir"}: ${action.title}`);
+
+    const main = createEntryText("div", "plan-step-main");
+    main.append(createEntryText("strong", "action-title", action.title));
+
+    const meta = createEntryText("div", "plan-step-meta");
+    meta.append(createEntryText("span", "plan-meta-chip", `Fase ${getPhaseNumber(action)}`));
+    if (action.skillName) meta.append(createEntryText("span", "plan-meta-chip", action.skillName));
+    if (action.estimatedTime) meta.append(createEntryText("span", "plan-meta-chip muted", action.estimatedTime));
+    main.append(meta);
+
+    row.append(checkbox, main, createActionButton("Detalhes", "small-action", () => openPlanStepDialog(action.id)));
+    return row;
+}
+
+function renderPlanSteps() {
+    planList.replaceChildren();
+
+    if (!actions.length) {
+        const empty = createEntryText("div", "empty-state");
+        empty.append(createEntryText("p", "", "Ainda não há um plano. Gera um plano a partir do teu objetivo e das competências que registaste."));
+        planList.append(empty);
+        updatePlanSummary();
+        return;
+    }
+
+    const pending = actions.filter(action => !action.completed);
+    const completed = actions.filter(action => action.completed);
+
+    if (pending.length) {
+        planList.append(...pending.map(createPlanStepRow));
+    } else {
+        planList.append(createEntryText("p", "plan-all-done", "Concluíste todas as fases. Podes gerar um novo plano."));
+    }
+
+    // As fases concluídas saem da lista principal e ficam agrupadas no fim.
+    if (completed.length) {
+        const group = document.createElement("details");
+        group.className = "plan-done-group";
+        group.append(createEntryText("summary", "", `Concluídas (${completed.length})`));
+        group.append(...completed.map(createPlanStepRow));
+        planList.append(group);
+    }
+
+    updatePlanSummary();
+}
+
+function updatePlanSummary() {
+    if (!planSummary) return;
+    const total = actions.length;
+    const done = actions.filter(action => action.completed).length;
+    planSummary.hidden = !total;
+    if (!total) return;
+    planSummaryText.textContent = `${done} de ${total} ${total === 1 ? "fase concluída" : "fases concluídas"}`;
+    planSummaryBar.style.width = `${Math.round((done / total) * 100)}%`;
+}
+
+function appendExercise(container, action) {
+    if (!action.exercise) return;
+    const section = createEntryText("div", "plan-learning-content");
+    section.append(createEntryText("strong", "", "Exercício prático"));
+    section.append(createEntryText("p", "", action.exercise));
+    if (action.deliverable) {
+        section.append(createEntryText("p", "plan-deliverable", `Para concluir: ${action.deliverable}`));
+    }
+    container.append(section);
+}
+
+function renderPlanStepDialog(action) {
+    planStepBadge.textContent = `Fase ${getPhaseNumber(action)}`;
+    planStepTitle.textContent = action.title;
+
+    const meta = [];
+    if (action.skillName) meta.push(`Competência: ${action.skillName}`);
+    if (action.estimatedTime) meta.push(`Duração estimada: ${action.estimatedTime}`);
+    planStepMeta.textContent = meta.join(" · ");
+    planStepMeta.hidden = !meta.length;
+
+    planStepDetail.textContent = action.detail || "";
+    planStepDetail.hidden = !action.detail;
+
+    planStepBody.replaceChildren();
+    if (action.learningType === "course") {
+        appendCourseSearch(planStepBody, action);
+    } else {
+        appendExercise(planStepBody, action);
+    }
+
+    planStepToggle.textContent = action.completed ? "Reabrir fase" : "Marcar como concluída";
+    planStepToggle.classList.toggle("is-secondary", Boolean(action.completed));
+}
+
+function openPlanStepDialog(actionId) {
+    const action = actions.find(item => String(item.id) === String(actionId));
+    if (!action) return;
+    activePlanStepId = action.id;
+    renderPlanStepDialog(action);
+    if (!planStepDialog.open) planStepDialog.showModal();
+}
+
+planStepToggle.addEventListener("click", () => {
+    const action = actions.find(item => String(item.id) === String(activePlanStepId));
+    if (!action) return;
+    setActionCompleted(action, !action.completed);
+    renderPlanStepDialog(action);
+});
+
+planStepRemove.addEventListener("click", () => {
+    if (activePlanStepId === null) return;
+    actions = actions.filter(entry => String(entry.id) !== String(activePlanStepId));
+    saveEntries(STORAGE_KEYS.actions, actions);
+    activePlanStepId = null;
+    planStepDialog.close();
+    renderSavedActions();
+});
+
+// Clicar fora da janela fecha-a.
+planStepDialog.addEventListener("click", event => {
+    if (event.target === planStepDialog) planStepDialog.close();
+});
+
+planStepDialog.addEventListener("close", () => {
+    activePlanStepId = null;
+});
 
 // Gera o plano de desenvolvimento. Reutilizado pelo botão da página Plano
 // e pela geração automática logo após o onboarding.
