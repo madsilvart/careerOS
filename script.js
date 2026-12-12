@@ -188,34 +188,74 @@ function saveEntries(key, entries) {
     localStorage.setItem(key, JSON.stringify(entries));
 }
 
-function syncPlanSkillEvidence(action, completed) {
-    const skillName = String(action.skillName || "").trim();
-    if (!skillName) return;
+// Uma fase pode desenvolver várias competências; guarda-se sempre como lista.
+const MAX_SKILLS_PER_STEP = 3;
 
-    const normalizedName = skillName.toLocaleLowerCase();
-    let skill = skills.find(entry => String(entry.name || "").trim().toLocaleLowerCase() === normalizedName);
+function normalizeSkillNames(skillNames, fallbackName = "") {
+    const source = Array.isArray(skillNames) ? skillNames : [fallbackName];
+    const unique = [];
+    source.forEach(value => {
+        const name = String(value || "").trim();
+        if (name && !unique.some(entry => entry.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+            unique.push(name);
+        }
+    });
+    return unique.slice(0, MAX_SKILLS_PER_STEP);
+}
 
-    if (!skill && completed) {
-        skill = {
-            id: `plan-skill-${action.id}`,
-            name: skillName,
-            area: "",
-            level: "Por avaliar",
-            manuallySet: false,
-            practiceEvidenceIds: []
-        };
-        skills.push(skill);
+function getActionSkillNames(action) {
+    if (Array.isArray(action.skillNames) && action.skillNames.length) {
+        return normalizeSkillNames(action.skillNames);
     }
-    if (!skill) return;
+    // Planos anteriores guardavam uma única competência em "skillName".
+    return normalizeSkillNames(null, action.skillName);
+}
 
-    const evidenceIds = Array.isArray(skill.practiceEvidenceIds)
-        ? skill.practiceEvidenceIds.map(String)
-        : [];
+function isPlanSkill(skill) {
+    return String(skill.id || "").startsWith("plan-skill-");
+}
+
+// Uma competência criada pelo plano que já não tem evidência nem avaliação
+// deixa de fazer sentido quando a fase é reaberta.
+function isOrphanPlanSkill(skill) {
+    if (!isPlanSkill(skill)) return false;
+    if (Array.isArray(skill.practiceEvidenceIds) && skill.practiceEvidenceIds.length) return false;
+    if (skill.manuallySet || skill.feedback || Number.isFinite(skill.score)) return false;
+    return true;
+}
+
+function syncPlanSkillEvidence(action, completed) {
+    const skillNames = getActionSkillNames(action);
+    if (!skillNames.length) return;
+
     const actionId = String(action.id);
-    skill.practiceEvidenceIds = completed
-        ? [...new Set([...evidenceIds, actionId])]
-        : evidenceIds.filter(id => id !== actionId);
 
+    skillNames.forEach((skillName, index) => {
+        const normalizedName = skillName.toLocaleLowerCase();
+        let skill = skills.find(entry => String(entry.name || "").trim().toLocaleLowerCase() === normalizedName);
+
+        if (!skill) {
+            if (!completed) return;
+            skill = {
+                id: `plan-skill-${action.id}-${index + 1}`,
+                name: skillName,
+                area: "",
+                level: "Por avaliar",
+                manuallySet: false,
+                practiceEvidenceIds: []
+            };
+            skills.push(skill);
+        }
+
+        const evidenceIds = Array.isArray(skill.practiceEvidenceIds)
+            ? skill.practiceEvidenceIds.map(String)
+            : [];
+        skill.practiceEvidenceIds = completed
+            ? [...new Set([...evidenceIds, actionId])]
+            : evidenceIds.filter(id => id !== actionId);
+    });
+
+    skills = skills.filter(skill => !isOrphanPlanSkill(skill));
     saveEntries(STORAGE_KEYS.skills, skills);
 }
 
@@ -913,7 +953,7 @@ async function findLearningResources(action, button, statusElement) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 careerGoal: getMainGoal(),
-                objectives: [{ name: action.skillName || action.title, description: action.detail || "" }],
+                objectives: [{ name: getActionSkillNames(action).join(", ") || action.title, description: action.detail || "" }],
                 skills: skills.map(skill => ({ name: skill.name, level: skill.level || "Por avaliar" }))
             })
         });
@@ -1106,7 +1146,9 @@ function createPlanStepRow(action) {
 
     const meta = createEntryText("div", "plan-step-meta");
     meta.append(createEntryText("span", "plan-meta-chip", `Fase ${getPhaseNumber(action)}`));
-    if (action.skillName) meta.append(createEntryText("span", "plan-meta-chip", action.skillName));
+    getActionSkillNames(action).forEach(skillName => {
+        meta.append(createEntryText("span", "plan-meta-chip", skillName));
+    });
     if (action.estimatedTime) meta.append(createEntryText("span", "plan-meta-chip muted", action.estimatedTime));
     main.append(meta);
 
@@ -1172,7 +1214,10 @@ function renderPlanStepDialog(action) {
     planStepTitle.textContent = action.title;
 
     const meta = [];
-    if (action.skillName) meta.push(`Competência: ${action.skillName}`);
+    const skillNames = getActionSkillNames(action);
+    if (skillNames.length) {
+        meta.push(`${skillNames.length === 1 ? "Competência" : "Competências"}: ${skillNames.join(", ")}`);
+    }
     if (action.estimatedTime) meta.push(`Duração estimada: ${action.estimatedTime}`);
     planStepMeta.textContent = meta.join(" · ");
     planStepMeta.hidden = !meta.length;
@@ -1244,15 +1289,17 @@ function requestPlan({ button, statusElement }) {
 
 ${buildProfileContext()}
 
-Cria um plano de desenvolvimento com 4 a 6 fases progressivas que levem o utilizador do estado atual até ao objetivo profissional. Cada fase deve estar ligada a uma competência concreta (existente no perfil ou necessária para o objetivo) e ser realizável.
+Cria um plano de desenvolvimento com 4 a 6 fases progressivas que levem o utilizador do estado atual até ao objetivo profissional. Cada fase deve estar ligada a competências concretas (existentes no perfil ou necessárias para o objetivo) e ser realizável.
+
+Indica em "skillNames" as competências que a fase desenvolve: uma a três, com nomes curtos e distintos. Usa apenas as que a fase realmente trabalha, sem repetir entre fases quando não for adequado.
 
 Escolhe para cada fase uma modalidade. O valor de "learningType" tem de ser exatamente "exercise" ou "course":
 - "exercise": cria um exercício prático original, com instruções específicas e um resultado observável para a pessoa produzir.
-- "course": indica a competência a aprender através de um curso. Não inventes nomes, fornecedores nem URLs de cursos; a aplicação vai pesquisar opções reais depois.
+- "course": indica as competências a aprender através de formação. Não inventes nomes, fornecedores nem URLs de cursos; a aplicação vai pesquisar opções reais depois.
 Prefere exercícios práticos quando forem uma forma credível de desenvolver a competência. Inclui uma estimativa realista de tempo.
 
 Responde apenas com JSON neste formato:
-{"steps":[{"title":"nome da fase","detail":"objetivo desta fase","skillName":"competência desenvolvida","learningType":"exercise ou course","exercise":"instruções do exercício ou string vazia para course","deliverable":"resultado verificável ou string vazia para course","estimatedTime":"tempo estimado"}]}`
+{"steps":[{"title":"nome da fase","detail":"objetivo desta fase","skillNames":["competência desenvolvida","segunda competência"],"learningType":"exercise ou course","exercise":"instruções do exercício ou string vazia para course","deliverable":"resultado verificável ou string vazia para course","estimatedTime":"tempo estimado"}]}`
             }
         ],
         onSuccess: data => {
@@ -1261,13 +1308,13 @@ Responde apenas com JSON neste formato:
                     .map(step => ({
                         title: String(step?.title || "").trim(),
                         detail: String(step?.detail || "").trim(),
-                        skillName: String(step?.skillName || "").trim(),
+                        skillNames: normalizeSkillNames(step?.skillNames, step?.skillName),
                         learningType: step?.learningType === "course" ? "course" : "exercise",
                         exercise: String(step?.exercise || "").trim(),
                         deliverable: String(step?.deliverable || "").trim(),
                         estimatedTime: String(step?.estimatedTime || "").trim()
                     }))
-                    .filter(step => step.title && step.skillName)
+                    .filter(step => step.title && step.skillNames.length)
                     .slice(0, 6)
                 : [];
 
