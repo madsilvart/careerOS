@@ -7,7 +7,7 @@ O CareerOS é uma aplicação web que transforma dois dados simples — o teu no
 ## Pitch e motion
 
 - Pitch (30 s): [pitch.mp4](https://careeros-01.netlify.app/pitch.mp4) (no repositório: [pitch.mp4](https://github.com/madsilvart/careerOS/blob/main/pitch.mp4))
-- Motion da app: [video.html](https://careeros-01.netlify.app/video.html) (no repositório: [video.html](https://github.com/madsilvart/careerOS/blob/main/video.html))
+- Motion da app: [video.html](https://madsilvart.github.io/careerOS/video.html) (no repositório: [video.html](https://github.com/madsilvart/careerOS/blob/main/video.html))
 
 ## O problema
 
