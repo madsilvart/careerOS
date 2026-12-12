@@ -319,9 +319,9 @@
         }
 
         .card {
-            padding: 18px 20px;
+            padding: 22px;
             border: 1px solid var(--border);
-            border-radius: 16px;
+            border-radius: 18px;
             background: var(--surface);
         }
 
@@ -371,23 +371,20 @@
             margin-top: 18px;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
+            gap: 15px;
         }
 
-        .stat {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 16px 18px;
+        .stat-card {
+            padding: 23px;
             border: 1px solid var(--border);
-            border-radius: 16px;
+            border-radius: 18px;
             background: var(--surface);
         }
 
         .stat-icon {
-            width: 42px;
-            height: 42px;
-            display: grid;
+            width: 44px;
+            height: 44px;
+            display: inline-grid;
             place-items: center;
             border-radius: 13px;
             background: var(--surface-2);
@@ -395,8 +392,8 @@
         }
 
         .stat-icon svg {
-            width: 20px;
-            height: 20px;
+            width: 21px;
+            height: 21px;
         }
 
         .stat-icon.green {
@@ -411,75 +408,231 @@
             color: var(--orange);
         }
 
-        .stat-number {
-            font-size: 24px;
+        .stat-card .number {
+            margin: 12px 0 5px;
+            font-size: 30px;
             font-weight: 700;
         }
 
-        .stat-label {
-            margin-top: 2px;
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .grid-2 {
-            margin-top: 18px;
-            display: grid;
-            grid-template-columns: 1.35fr 1fr;
-            gap: 16px;
-        }
-
-        .card-title {
-            margin-bottom: 14px;
-            font-size: 16px;
-            font-weight: 700;
-        }
-
-        .timeline-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 9px 0;
+        .stat-card p {
             color: var(--muted);
             font-size: 14px;
         }
 
-        .dot {
-            width: 9px;
-            height: 9px;
+        .content-grid {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 0.9fr;
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .card-title {
+            margin-bottom: 14px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* Percurso (timeline numerada, como na app) */
+
+        .timeline {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .timeline::before {
+            content: "";
+            position: absolute;
+            top: 16px;
+            bottom: 16px;
+            left: 15px;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .timeline-item {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 13px;
+        }
+
+        .timeline-dot {
+            width: 31px;
+            height: 31px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .timeline-dot.complete {
+            background: var(--lime);
+            color: var(--dark);
+        }
+
+        .timeline-dot.current {
+            background: var(--purple);
+            color: #FFFFFF;
+        }
+
+        .timeline-info strong {
+            display: block;
+            margin: 4px 0;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .timeline-info p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Próximas ações */
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .card-head .card-title {
+            margin-bottom: 0;
+        }
+
+        .card-head-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .text-button {
+            color: var(--lime);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .action-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .action-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--surface-2);
+        }
+
+        .action-item.done {
+            opacity: 0.55;
+        }
+
+        .action-item.done .action-info strong {
+            text-decoration: line-through;
+        }
+
+        .action-check {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 6px;
+        }
+
+        .action-check.on {
+            border-color: var(--lime);
+            background: var(--lime);
+        }
+
+        .action-check.on::after {
+            content: "✓";
+            color: var(--dark);
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .action-info {
+            min-width: 0;
+        }
+
+        .action-info strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .action-info p {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        /* Progresso das ações */
+
+        .progress-details {
+            display: grid;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .progress-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
             flex-shrink: 0;
             border-radius: 50%;
             background: var(--lime);
         }
 
-        .dot.pending {
-            background: rgba(255, 255, 255, 0.22);
-        }
-
-        .progress-wrap {
-            display: flex;
-            align-items: center;
-            gap: 20px;
+        .status-dot.pending {
+            background: rgba(255, 255, 255, 0.18);
         }
 
         .progress-circle {
-            width: 118px;
-            height: 118px;
-            flex-shrink: 0;
+            position: relative;
+            width: 125px;
+            height: 125px;
+            margin: 10px auto 20px;
             display: grid;
             place-items: center;
             border-radius: 50%;
-            background: conic-gradient(var(--lime) 0% 0%, rgba(255, 255, 255, 0.1) 0% 100%);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .progress-circle::before {
+            content: "";
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--dark);
         }
 
         .progress-circle strong {
-            width: 90px;
-            height: 90px;
-            display: grid;
-            place-items: center;
-            border-radius: 50%;
-            background: #131A17;
-            font-size: 21px;
+            position: relative;
+            font-size: 27px;
+            font-weight: 700;
         }
 
         /* Plano compacto */
@@ -644,44 +797,166 @@
             white-space: nowrap;
         }
 
-        /* Perfil / CV */
+        /* Perfil (como na app) */
 
-        .cv {
-            display: flex;
-            align-items: center;
+        .management-page {
+            display: grid;
             gap: 20px;
-            padding: 22px 24px;
+        }
+
+        .management-intro h2 {
+            margin-bottom: 8px;
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .management-intro p {
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .profile-section {
+            padding: 23px;
             border: 1px solid var(--border);
             border-radius: 18px;
             background: var(--surface);
         }
 
-        .cv-photo {
-            width: 82px;
-            height: 82px;
+        .profile-overview {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.8fr);
+            gap: 24px;
+            align-items: center;
+        }
+
+        .profile-identity {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .profile-photo-placeholder {
+            width: 88px;
+            height: 88px;
             flex-shrink: 0;
             display: grid;
             place-items: center;
             border-radius: 50%;
-            background: rgba(120, 101, 232, 0.3);
-            color: #CBC4F5;
-            font-size: 26px;
+            background: rgba(120, 101, 232, 0.18);
+            color: var(--purple);
+            font-size: 30px;
             font-weight: 700;
         }
 
-        .cv-name {
-            font-size: 24px;
-            font-weight: 700;
+        .profile-identity h2 {
+            font-size: 25px;
         }
 
-        .cv-role {
-            margin: 5px 0 7px;
+        .profile-title {
+            margin-top: 5px;
             color: var(--lime);
+            font-weight: 700;
+        }
+
+        .profile-contact-line {
+            margin-top: 7px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .profile-overview-actions {
+            display: grid;
+            gap: 12px;
+        }
+
+        .profile-completion {
+            display: grid;
+            gap: 8px;
+        }
+
+        .profile-completion-label {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .profile-completion-label strong {
+            font-size: 14px;
+        }
+
+        .profile-progress-track {
+            height: 9px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .profile-progress-value {
+            width: 73%;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--lime);
+        }
+
+        .list-count {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .profile-overview-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .entry-button {
+            flex: 1 1 auto;
+            padding: 13px 18px;
+            border-radius: 10px;
+            background: var(--lime);
+            color: var(--dark);
             font-size: 14px;
             font-weight: 700;
+            text-align: center;
+            white-space: nowrap;
         }
 
-        .cv-contact {
+        .profile-section-heading h3 {
+            margin-bottom: 5px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .profile-section-heading p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .profile-item-list {
+            margin-top: 16px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .profile-item {
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-2);
+        }
+
+        .profile-item-main h4 {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .profile-item-meta {
+            margin-top: 5px;
             color: var(--muted);
             font-size: 13px;
         }
@@ -976,7 +1251,7 @@
 
                         <section class="page" id="pgDash">
                             <h1 class="h1">Olá, Madalena! 👋</h1>
-                            <p class="sub">O teu percurso, num só lugar.</p>
+                            <p class="sub">1 objetivo em curso · 4 competências adquiridas.</p>
 
                             <div class="hero">
                                 <div>
@@ -987,48 +1262,107 @@
                                 <span class="button">Ver o meu plano →</span>
                             </div>
 
-                            <div class="stats">
-                                <div class="stat">
+                            <section class="stats">
+                                <article class="stat-card">
                                     <span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span>
-                                    <div>
-                                        <div class="stat-number" id="statA">0</div>
-                                        <div class="stat-label">Objetivos em curso</div>
-                                    </div>
-                                </div>
-                                <div class="stat">
+                                    <div class="number" id="statA">0</div>
+                                    <p>Objetivos em curso</p>
+                                </article>
+                                <article class="stat-card">
                                     <span class="stat-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
-                                    <div>
-                                        <div class="stat-number" id="statB">0</div>
-                                        <div class="stat-label">Objetivos concluídos</div>
-                                    </div>
-                                </div>
-                                <div class="stat">
+                                    <div class="number" id="statB">0</div>
+                                    <p>Objetivos concluídos</p>
+                                </article>
+                                <article class="stat-card">
                                     <span class="stat-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg></span>
-                                    <div>
-                                        <div class="stat-number" id="statC">0</div>
-                                        <div class="stat-label">Competências adquiridas</div>
-                                    </div>
-                                </div>
-                            </div>
+                                    <div class="number" id="statC">0</div>
+                                    <p>Competências adquiridas</p>
+                                </article>
+                            </section>
 
-                            <div class="grid-2">
-                                <div class="card">
+                            <section class="content-grid">
+                                <article class="card">
                                     <div class="card-title">O teu percurso</div>
-                                    <div class="timeline-row"><span class="dot"></span>Definiste o objetivo Product Designer</div>
-                                    <div class="timeline-row"><span class="dot"></span>Concluíste a fase de UX Research</div>
-                                    <div class="timeline-row"><span class="dot pending"></span>Falta praticar Design Systems</div>
-                                </div>
-                                <div class="card">
-                                    <div class="card-title">Progresso das ações</div>
-                                    <div class="progress-wrap">
-                                        <div class="progress-circle" id="progCircle"><strong id="progValue">0%</strong></div>
-                                        <div>
-                                            <div class="timeline-row"><span class="dot"></span><span id="progDone">3 ações concluídas</span></div>
-                                            <div class="timeline-row"><span class="dot pending"></span>1 ação por concluir</div>
+                                    <div class="timeline">
+                                        <div class="timeline-item">
+                                            <div class="timeline-dot complete">✓</div>
+                                            <div class="timeline-info">
+                                                <strong>Objetivos</strong>
+                                                <p>1 em curso · 2 concluídos</p>
+                                            </div>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <div class="timeline-dot complete">✓</div>
+                                            <div class="timeline-info">
+                                                <strong>Competências</strong>
+                                                <p>4 adquiridas · 6 registadas</p>
+                                            </div>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <div class="timeline-dot current">3</div>
+                                            <div class="timeline-info">
+                                                <strong>Plano de ações</strong>
+                                                <p>4 concluídas · 1 em progresso</p>
+                                            </div>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <div class="timeline-dot pending">4</div>
+                                            <div class="timeline-info">
+                                                <strong>Próximo passo</strong>
+                                                <p>Praticar Design Systems</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
+                                </article>
+
+                                <article class="card">
+                                    <div class="card-head">
+                                        <div class="card-title">Próximas ações</div>
+                                        <div class="card-head-actions">
+                                            <span class="text-button">✦ Sugerir com IA</span>
+                                            <span class="text-button">Ver todas →</span>
+                                        </div>
+                                    </div>
+                                    <div class="action-list">
+                                        <div class="action-item done">
+                                            <span class="action-check on"></span>
+                                            <div class="action-info">
+                                                <strong>Concluir o curso de UX Research</strong>
+                                                <p>Competência: UX Research</p>
+                                            </div>
+                                        </div>
+                                        <div class="action-item done">
+                                            <span class="action-check on"></span>
+                                            <div class="action-info">
+                                                <strong>Mapear as necessidades dos utilizadores</strong>
+                                                <p>Competência: UX Research</p>
+                                            </div>
+                                        </div>
+                                        <div class="action-item">
+                                            <span class="action-check"></span>
+                                            <div class="action-info">
+                                                <strong>Praticar Design Systems na Figma</strong>
+                                                <p>Competência: Design Systems</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </article>
+
+                                <article class="card">
+                                    <div class="card-title">Progresso das ações</div>
+                                    <div class="progress-circle" id="progCircle"><strong id="progValue">0%</strong></div>
+                                    <div class="progress-details">
+                                        <div class="progress-row">
+                                            <span class="status-dot"></span>
+                                            <span id="progDone">3 ações concluídas</span>
+                                        </div>
+                                        <div class="progress-row">
+                                            <span class="status-dot pending"></span>
+                                            <span>1 ação por concluir</span>
+                                        </div>
+                                    </div>
+                                </article>
+                            </section>
                         </section>
 
                         <!-- PLANO -->
@@ -1132,32 +1466,61 @@
                         <!-- PERFIL -->
 
                         <section class="page" id="pgPerfil">
-                            <h1 class="h1">O meu currículo</h1>
-                            <p class="sub">Consulta e atualiza o teu percurso profissional num só lugar.</p>
+                            <div class="management-page">
+                                <div class="management-intro">
+                                    <h2>O meu currículo</h2>
+                                    <p>Consulta e atualiza o teu percurso profissional num só lugar.</p>
+                                </div>
 
-                            <div class="cv" style="margin-top: 20px;">
-                                <span class="cv-photo">MS</span>
-                                <div>
-                                    <div class="cv-name">Madalena Silva</div>
-                                    <div class="cv-role">Web Designer</div>
-                                    <div class="cv-contact">Lisboa · madsilvart@gmail.com · Design Systems, UX Research</div>
-                                </div>
-                                <div style="margin-left: auto;">
-                                    <span class="button">Exportar PDF</span>
-                                </div>
-                            </div>
+                                <article class="profile-section profile-overview">
+                                    <div class="profile-identity">
+                                        <div class="profile-photo-placeholder" aria-hidden="true">M</div>
+                                        <div>
+                                            <h2>Madalena Silva</h2>
+                                            <p class="profile-title">Web Designer</p>
+                                            <p class="profile-contact-line">Lisboa · madsilvart@gmail.com</p>
+                                        </div>
+                                    </div>
+                                    <div class="profile-overview-actions">
+                                        <div class="profile-completion">
+                                            <div class="profile-completion-label">
+                                                <span>Preenchimento do perfil</span>
+                                                <strong>73%</strong>
+                                            </div>
+                                            <div class="profile-progress-track">
+                                                <div class="profile-progress-value"></div>
+                                            </div>
+                                            <span class="list-count">8 de 11 áreas preenchidas</span>
+                                        </div>
+                                        <div class="profile-overview-buttons">
+                                            <span class="entry-button">Editar perfil</span>
+                                            <span class="entry-button">Exportar CV em PDF</span>
+                                        </div>
+                                    </div>
+                                </article>
 
-                            <div class="grid-2">
-                                <div class="card">
-                                    <div class="card-title">Experiência</div>
-                                    <div class="timeline-row"><span class="dot"></span>Web Designer · Freelance</div>
-                                    <div class="timeline-row"><span class="dot"></span>Designer de produto · Startup</div>
-                                </div>
-                                <div class="card">
-                                    <div class="card-title">Competências</div>
-                                    <div class="timeline-row"><span class="dot"></span>Design Systems</div>
-                                    <div class="timeline-row"><span class="dot"></span>Figma · UX Research</div>
-                                </div>
+                                <article class="profile-section">
+                                    <div class="profile-section-heading">
+                                        <div>
+                                            <h3>Experiência profissional</h3>
+                                            <p>Funções, responsabilidades e resultados alcançados.</p>
+                                        </div>
+                                    </div>
+                                    <div class="profile-item-list">
+                                        <div class="profile-item">
+                                            <div class="profile-item-main">
+                                                <h4>Web Designer · Freelance</h4>
+                                                <div class="profile-item-meta">2022 — Presente · Remoto</div>
+                                            </div>
+                                        </div>
+                                        <div class="profile-item">
+                                            <div class="profile-item-main">
+                                                <h4>Designer de produto · Startup</h4>
+                                                <div class="profile-item-meta">2020 — 2022 · Lisboa</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </article>
                             </div>
                         </section>
 
@@ -1408,19 +1771,19 @@
         tl.to(pages.comp, { opacity: 0, visibility: "hidden", duration: 0.4 }, 21.0)
             .to(pages.dash, { opacity: 1, visibility: "visible", duration: 0.45 }, 21.2)
             .to(captions[4], { opacity: 1, duration: 0.5 }, 21.4)
-            .from(".stat", { opacity: 0, y: 20, duration: 0.5, stagger: 0.12 }, 21.6)
+            .from(".stat-card", { opacity: 0, y: 20, duration: 0.5, stagger: 0.12 }, 21.6)
             .add(countTo(document.getElementById("statA"), 0, 1), 21.8)
             .add(countTo(document.getElementById("statB"), 0, 2), 21.9)
             .add(countTo(document.getElementById("statC"), 0, 4), 22.0)
             .add(andarComProgresso(75), 22.4)
-            .from(".grid-2 .card", { opacity: 0, y: 22, duration: 0.55, stagger: 0.14 }, 22.8)
+            .from(".content-grid .card", { opacity: 0, y: 22, duration: 0.55, stagger: 0.14 }, 22.8)
             .to(captions[4], { opacity: 0, duration: 0.3 }, 25.9);
 
         // ---------- CENA 7: currículo e assinatura (26,4 – 30s) ----------
 
         tl.to(pages.dash, { opacity: 0, visibility: "hidden", duration: 0.4 }, 26.4)
             .to(pages.perfil, { opacity: 1, visibility: "visible", duration: 0.45 }, 26.6)
-            .from("#pgPerfil .cv", { opacity: 0, y: 24, duration: 0.6 }, 26.8)
+            .from("#pgPerfil .management-page > *", { opacity: 0, y: 24, duration: 0.6, stagger: 0.12 }, 26.8)
             .to("#window", { opacity: 0, scale: 0.88, y: -30, duration: 0.9, ease: "power2.inOut" }, 28.1)
             .to("#final", { opacity: 1, visibility: "visible", duration: 0.6 }, 28.6)
             .from("#final .final-brand", { opacity: 0, scale: 0.9, filter: "blur(12px)", duration: 0.9 }, 28.7)
